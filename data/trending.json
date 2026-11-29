@@ -1348,7 +1348,7 @@
       "release": "2026-11-03",
       "firstSeen": "2026-11-04",
       "lastSeen": "2026-11-29",
-      "lastPos": 21
+      "lastPos": 22
     },
     "vA5S5FsVz-c": {
       "title": "물음표",
@@ -1773,7 +1773,7 @@
       "release": null,
       "firstSeen": "2026-11-21",
       "lastSeen": "2026-11-29",
-      "lastPos": 22
+      "lastPos": 21
     },
     "I0AMsYdb4lI": {
       "title": "Sweetest Escape",
@@ -1997,6 +1997,14 @@
     },
     "43q6YrF4IOg": {
       "title": "KISS N TELL (English Version)",
+      "artist": "",
+      "release": null,
+      "firstSeen": "2026-11-29",
+      "lastSeen": "2026-11-29",
+      "lastPos": 30
+    },
+    "PhosUTeQREA": {
+      "title": "Tell Me It′s Okay",
       "artist": "",
       "release": null,
       "firstSeen": "2026-11-29",
@@ -111677,6 +111685,11 @@
           "views": 202549,
           "likes": 6180,
           "comments": 277
+        },
+        "PhosUTeQREA": {
+          "views": 164471,
+          "likes": 9274,
+          "comments": 1
         }
       }
     }
@@ -126324,7 +126337,7 @@
     ]
   },
   "chartCurrent": {
-    "time": "2026-11-29 18:00",
+    "time": "2026-11-29 19:00",
     "entries": [
       {
         "id": "IQI2qaqHFlg",
@@ -126407,11 +126420,11 @@
         "pos": 20
       },
       {
-        "id": "nrBsmCzbE0U",
+        "id": "FVNI7zBuk-4",
         "pos": 21
       },
       {
-        "id": "FVNI7zBuk-4",
+        "id": "nrBsmCzbE0U",
         "pos": 22
       },
       {
@@ -126443,21 +126456,21 @@
         "pos": 29
       },
       {
-        "id": "43q6YrF4IOg",
+        "id": "PhosUTeQREA",
         "pos": 30
       }
     ]
   },
   "current": {
-    "time": "2026-11-29 18:00",
+    "time": "2026-11-29 19:00",
     "stats": {
       "qQ8BBgJFPWU": {
-        "views": 6687401,
-        "likes": 67310,
+        "views": 6690828,
+        "likes": 67312,
         "comments": 51
       },
       "D0VQCE4J_Jg": {
-        "views": 1305762,
+        "views": 1305893,
         "likes": 65743,
         "comments": 16
       },
@@ -126467,13 +126480,13 @@
         "comments": 0
       },
       "aMAI0mWmGK8": {
-        "views": 529733,
+        "views": 529770,
         "likes": 5620,
         "comments": 0
       },
       "MswB7w7QGJ8": {
-        "views": 2077718,
-        "likes": 38780,
+        "views": 2078535,
+        "likes": 38778,
         "comments": 25
       },
       "X5jclw2qnIc": {
@@ -126482,17 +126495,17 @@
         "comments": 0
       },
       "JrUwYB-h8uQ": {
-        "views": 900015,
-        "likes": 42709,
+        "views": 900273,
+        "likes": 42710,
         "comments": 20
       },
       "cHTlFw9TQjQ": {
-        "views": 1200042,
-        "likes": 26668,
+        "views": 1200218,
+        "likes": 26669,
         "comments": 0
       },
       "XCuifsNAVsg": {
-        "views": 766125,
+        "views": 766337,
         "likes": 15691,
         "comments": 23
       },
@@ -126502,22 +126515,22 @@
         "comments": 0
       },
       "HufC8pffznw": {
-        "views": 321975,
+        "views": 322003,
         "likes": 3335,
         "comments": 0
       },
       "cRjEZR-_pqY": {
-        "views": 1254727,
+        "views": 1255093,
         "likes": 35838,
         "comments": 0
       },
       "MO3SdbzMwiU": {
-        "views": 865968,
+        "views": 866116,
         "likes": 16656,
         "comments": 0
       },
       "j2wFPy9peIg": {
-        "views": 1091537,
+        "views": 1091785,
         "likes": 23016,
         "comments": 29
       },
@@ -126527,12 +126540,12 @@
         "comments": 30
       },
       "OgN9HY8YcYI": {
-        "views": 1145583,
-        "likes": 24896,
+        "views": 1145703,
+        "likes": 24897,
         "comments": 0
       },
       "YdP7O2HSY68": {
-        "views": 935750,
+        "views": 936099,
         "likes": 5643,
         "comments": 10
       },
@@ -126547,7 +126560,7 @@
         "comments": 0
       },
       "nhp_jQ6wQmo": {
-        "views": 1177950,
+        "views": 1178151,
         "likes": 19936,
         "comments": 152
       },
@@ -126557,13 +126570,13 @@
         "comments": 0
       },
       "29qfLDBaR2M": {
-        "views": 721798,
-        "likes": 26146,
+        "views": 721960,
+        "likes": 26147,
         "comments": 0
       },
       "CsEqec-_kIs": {
-        "views": 1739042,
-        "likes": 27934,
+        "views": 1739995,
+        "likes": 27935,
         "comments": 0
       },
       "mEa6q0hRB-o": {
@@ -126572,7 +126585,7 @@
         "comments": 0
       },
       "qm8jPARc_vc": {
-        "views": 371985,
+        "views": 372015,
         "likes": 4664,
         "comments": 7
       },
@@ -126582,7 +126595,7 @@
         "comments": 15
       },
       "fVqKHKKQwJU": {
-        "views": 344399,
+        "views": 344482,
         "likes": 8943,
         "comments": 19
       },
@@ -126592,12 +126605,12 @@
         "comments": 180
       },
       "JBfwh3xPtJw": {
-        "views": 669964,
+        "views": 670007,
         "likes": 13616,
         "comments": 37
       },
       "pjvG81FjfA4": {
-        "views": 679708,
+        "views": 679905,
         "likes": 25699,
         "comments": 323
       },
@@ -126607,37 +126620,37 @@
         "comments": 0
       },
       "ymFhIjds9A0": {
-        "views": 565224,
+        "views": 565306,
         "likes": 14942,
         "comments": 0
       },
       "QZHA6dpQJRw": {
-        "views": 5204088,
+        "views": 5204426,
         "likes": 28360,
         "comments": 49
       },
       "2oSjT3W9mDA": {
-        "views": 690760,
+        "views": 690836,
         "likes": 20069,
         "comments": 0
       },
       "4iRThhHVlT4": {
-        "views": 1048335,
+        "views": 1048659,
         "likes": 24183,
         "comments": 0
       },
       "j5cWxhNLFfI": {
-        "views": 3028258,
+        "views": 3028432,
         "likes": 85225,
         "comments": 33
       },
       "TuNkrwce7Ew": {
-        "views": 2955469,
-        "likes": 43079,
+        "views": 2956129,
+        "likes": 43080,
         "comments": 38
       },
       "Io2AOti-oHk": {
-        "views": 549542,
+        "views": 549749,
         "likes": 24006,
         "comments": 14
       },
@@ -126657,7 +126670,7 @@
         "comments": 22
       },
       "XyMWzLrIjzw": {
-        "views": 899522,
+        "views": 899624,
         "likes": 20270,
         "comments": 3
       },
@@ -126667,38 +126680,38 @@
         "comments": 2
       },
       "uQGSn2I_6KQ": {
-        "views": 2804924,
-        "likes": 28345,
+        "views": 2805216,
+        "likes": 28346,
         "comments": 67
       },
       "yuH4OnvoADU": {
-        "views": 10519618,
-        "likes": 75832,
-        "comments": 538
+        "views": 10524810,
+        "likes": 75834,
+        "comments": 536
       },
       "tTX6sIZRlCo": {
-        "views": 2103591,
+        "views": 2103765,
         "likes": 6374,
         "comments": 2
       },
       "BQo2dMZDXzs": {
-        "views": 1800057,
-        "likes": 64470,
+        "views": 1800528,
+        "likes": 64469,
         "comments": 0
       },
       "7FwvAKbgakQ": {
-        "views": 2998374,
+        "views": 2998782,
         "likes": 57372,
-        "comments": 559
+        "comments": 558
       },
       "3CDz-m8vaIU": {
-        "views": 635019,
-        "likes": 37834,
+        "views": 635164,
+        "likes": 37835,
         "comments": 25
       },
       "8hZZEudH4xg": {
-        "views": 835034,
-        "likes": 25691,
+        "views": 835258,
+        "likes": 25690,
         "comments": 42
       },
       "7RSYjHVuQ4U": {
@@ -126707,17 +126720,17 @@
         "comments": 0
       },
       "M8RQz7r-4w8": {
-        "views": 457823,
+        "views": 457835,
         "likes": 16605,
         "comments": 42
       },
       "F3Ol70wm4oM": {
-        "views": 775695,
+        "views": 775776,
         "likes": 27110,
         "comments": 0
       },
       "eW8sob7aUEw": {
-        "views": 362101,
+        "views": 362716,
         "likes": 20255,
         "comments": 0
       },
@@ -126727,17 +126740,17 @@
         "comments": 0
       },
       "oyKKJ_wCtQo": {
-        "views": 193965,
+        "views": 194031,
         "likes": 16599,
         "comments": 0
       },
       "5eIlwH0Ql9U": {
-        "views": 285172,
+        "views": 285236,
         "likes": 15314,
         "comments": 0
       },
       "cN1_EHD9KdM": {
-        "views": 690300,
+        "views": 690269,
         "likes": 29742,
         "comments": 0
       },
@@ -126752,12 +126765,12 @@
         "comments": 0
       },
       "Rx11TFn1KMo": {
-        "views": 1357738,
-        "likes": 31281,
+        "views": 1358720,
+        "likes": 31282,
         "comments": 25
       },
       "Mdue_WFkED8": {
-        "views": 26026,
+        "views": 26033,
         "likes": 87,
         "comments": 1
       },
@@ -126767,12 +126780,12 @@
         "comments": 0
       },
       "d2b9OwP4PFU": {
-        "views": 538967,
+        "views": 539273,
         "likes": 2812,
         "comments": 115
       },
       "j1PSgXzdbpI": {
-        "views": 841650,
+        "views": 842002,
         "likes": 13386,
         "comments": 8
       },
@@ -126792,12 +126805,12 @@
         "comments": 8
       },
       "VmwtJVuSCKU": {
-        "views": 116272,
+        "views": 116283,
         "likes": 106,
         "comments": 8
       },
       "orMeGkf79Ow": {
-        "views": 998160,
+        "views": 998394,
         "likes": 27748,
         "comments": 73
       },
@@ -126807,12 +126820,12 @@
         "comments": 2
       },
       "8_hW-GGWGJw": {
-        "views": 1564865,
+        "views": 1565974,
         "likes": 12311,
         "comments": 81
       },
       "qsM1b-sUj9U": {
-        "views": 2096392,
+        "views": 2096585,
         "likes": 9254,
         "comments": 6
       },
@@ -126827,62 +126840,62 @@
         "comments": 42
       },
       "uvHq4NeLJ-I": {
-        "views": 6945449,
+        "views": 6945959,
         "likes": 18412,
         "comments": 1
       },
       "WT6FJaxawvw": {
-        "views": 19176517,
+        "views": 19177433,
         "likes": 29998,
         "comments": 0
       },
       "bWvItj_PXYI": {
-        "views": 1639219,
-        "likes": 9840,
+        "views": 1639559,
+        "likes": 9841,
         "comments": 16
       },
       "qdsRMhNSkj8": {
-        "views": 3692323,
+        "views": 3692593,
         "likes": 11082,
         "comments": 0
       },
       "NtfyuIIxWV4": {
-        "views": 4007327,
-        "likes": 11086,
+        "views": 4007618,
+        "likes": 11088,
         "comments": 0
       },
       "GAi3OGgtz5c": {
-        "views": 62010,
+        "views": 62023,
         "likes": 5133,
         "comments": 0
       },
       "eG3lTsNx4XQ": {
-        "views": 4793423,
-        "likes": 17028,
+        "views": 4794106,
+        "likes": 17029,
         "comments": 0
       },
       "TS51fihiO68": {
-        "views": 2446720,
-        "likes": 13920,
+        "views": 2447144,
+        "likes": 13924,
         "comments": 18
       },
       "_osWOZ3OCR4": {
-        "views": 2780153,
+        "views": 2780347,
         "likes": 18710,
         "comments": 36
       },
       "BkWkBhjkV_k": {
-        "views": 680330,
+        "views": 680412,
         "likes": 8090,
         "comments": 14
       },
       "lDMXhdgqO48": {
-        "views": 317868,
+        "views": 318018,
         "likes": 5439,
         "comments": 6
       },
       "gVelBgGPLIQ": {
-        "views": 745966,
+        "views": 746109,
         "likes": 6593,
         "comments": 12
       },
@@ -126932,7 +126945,7 @@
         "comments": 0
       },
       "nxJqzFfqXvk": {
-        "views": 4924,
+        "views": 4926,
         "likes": 1485,
         "comments": 0
       },
@@ -126967,7 +126980,7 @@
         "comments": 0
       },
       "0bCqzv61u1w": {
-        "views": 168591,
+        "views": 168621,
         "likes": 1967,
         "comments": 214
       },
@@ -126982,13 +126995,13 @@
         "comments": 0
       },
       "vUj6MQgxeB0": {
-        "views": 430531,
+        "views": 431282,
         "likes": 18123,
         "comments": 0
       },
       "YAFxgKFgMCk": {
-        "views": 700412,
-        "likes": 5909,
+        "views": 700967,
+        "likes": 5912,
         "comments": 11
       },
       "zraowFlp7GE": {
@@ -126997,12 +127010,12 @@
         "comments": 0
       },
       "4egSTWL9zl8": {
-        "views": 378605,
+        "views": 378743,
         "likes": 10919,
         "comments": 0
       },
       "KzrAD_gA3gY": {
-        "views": 580693,
+        "views": 580921,
         "likes": 13435,
         "comments": 0
       },
@@ -127017,32 +127030,32 @@
         "comments": 0
       },
       "GeMgnJU2rnU": {
-        "views": 1985888,
-        "likes": 22165,
+        "views": 1986491,
+        "likes": 22164,
         "comments": 0
       },
       "CX9iv4eG4tY": {
-        "views": 431090,
-        "likes": 12762,
+        "views": 431091,
+        "likes": 12761,
         "comments": 0
       },
       "fNintJnKh1Q": {
-        "views": 715446,
+        "views": 715941,
         "likes": 13338,
         "comments": 0
       },
       "OMw2MhB8Mss": {
-        "views": 663835,
+        "views": 664031,
         "likes": 9318,
         "comments": 10
       },
       "pOjqxz3dXVk": {
-        "views": 765390,
+        "views": 765525,
         "likes": 3415,
         "comments": 13
       },
       "yHHpjt7uG_s": {
-        "views": 95556,
+        "views": 95583,
         "likes": 2398,
         "comments": 4
       },
@@ -127057,7 +127070,7 @@
         "comments": 35
       },
       "bnIf8EQtjYI": {
-        "views": 348707,
+        "views": 348874,
         "likes": 3531,
         "comments": 10
       },
@@ -127067,12 +127080,12 @@
         "comments": 11
       },
       "XfTnCwNp5a0": {
-        "views": 15972478,
+        "views": 15972970,
         "likes": 33795,
         "comments": 147
       },
       "XmDTuNJE-t4": {
-        "views": 669263,
+        "views": 669588,
         "likes": 15030,
         "comments": 17
       },
@@ -127082,17 +127095,17 @@
         "comments": 0
       },
       "u9uw2U-0Emc": {
-        "views": 1270312,
+        "views": 1270969,
         "likes": 15151,
         "comments": 0
       },
       "BKOnD5znLWY": {
-        "views": 557755,
+        "views": 558408,
         "likes": 8753,
         "comments": 0
       },
       "wlmQnXVWV5I": {
-        "views": 800860,
+        "views": 801568,
         "likes": 28254,
         "comments": 33
       },
@@ -127107,13 +127120,13 @@
         "comments": 2
       },
       "RqgL-MT4Hmg": {
-        "views": 684787,
+        "views": 685356,
         "likes": 23920,
         "comments": 7
       },
       "2mFmioawM_4": {
-        "views": 992356,
-        "likes": 25290,
+        "views": 993735,
+        "likes": 25291,
         "comments": 10
       },
       "J69sE4hDjCk": {
@@ -127142,18 +127155,18 @@
         "comments": 11
       },
       "XuAseDuT_eE": {
-        "views": 633200,
+        "views": 633309,
         "likes": 9319,
         "comments": 0
       },
       "Dt-Urn3-l28": {
-        "views": 457841,
-        "likes": 2467,
+        "views": 458324,
+        "likes": 2468,
         "comments": 128
       },
       "r2he71F8J_A": {
-        "views": 1524605,
-        "likes": 24144,
+        "views": 1526037,
+        "likes": 24147,
         "comments": 478
       },
       "2NPvR6FCHO0": {
@@ -127162,23 +127175,23 @@
         "comments": 3
       },
       "vd27h22XybY": {
-        "views": 673785,
+        "views": 674491,
         "likes": 15815,
         "comments": 3
       },
       "EFbS6gS5b1w": {
-        "views": 692272,
+        "views": 692704,
         "likes": 12330,
         "comments": 6
       },
       "Z06WMu_WErI": {
-        "views": 429600,
+        "views": 429788,
         "likes": 8909,
         "comments": 1
       },
       "qsqvJpOgrWw": {
-        "views": 25143464,
-        "likes": 285488,
+        "views": 25235451,
+        "likes": 285774,
         "comments": 2967
       },
       "mOEoTYxMwT8": {
@@ -127187,434 +127200,439 @@
         "comments": 0
       },
       "19ab1rdpxdU": {
-        "views": 364655,
-        "likes": 6657,
+        "views": 364824,
+        "likes": 6658,
         "comments": 17
       },
       "oGAzDVtifGo": {
-        "views": 375398,
-        "likes": 1792,
+        "views": 375800,
+        "likes": 1793,
         "comments": 19
       },
       "KccAOdiy4SU": {
-        "views": 1715415,
-        "likes": 15628,
+        "views": 1719267,
+        "likes": 15637,
         "comments": 317
       },
       "rodFpxo7wkE": {
-        "views": 12598180,
-        "likes": 76085,
-        "comments": 1861
+        "views": 12638265,
+        "likes": 76124,
+        "comments": 1862
       },
       "V_kzqTam8lQ": {
-        "views": 4724272,
-        "likes": 38009,
+        "views": 4730686,
+        "likes": 38019,
         "comments": 1355
       },
       "nrBsmCzbE0U": {
-        "views": 9053551,
-        "likes": 54825,
+        "views": 9088026,
+        "likes": 54857,
         "comments": 1316
       },
       "vA5S5FsVz-c": {
-        "views": 768569,
-        "likes": 5427,
+        "views": 770198,
+        "likes": 5431,
         "comments": 81
       },
       "y-klhPVFblg": {
-        "views": 2880494,
-        "likes": 27874,
-        "comments": 4554
+        "views": 2882861,
+        "likes": 27877,
+        "comments": 4556
       },
       "g9S18fcpNSQ": {
-        "views": 1439531,
-        "likes": 9475,
+        "views": 1447366,
+        "likes": 9480,
         "comments": 129
       },
       "NjGPGcZpmtc": {
-        "views": 453695,
-        "likes": 7471,
+        "views": 454192,
+        "likes": 7472,
         "comments": 9
       },
       "Xm2c0L-Xgdg": {
-        "views": 2153471,
-        "likes": 28326,
+        "views": 2160323,
+        "likes": 28346,
         "comments": 472
       },
       "roPmnx9Pglw": {
-        "views": 643950,
-        "likes": 5194,
+        "views": 645507,
+        "likes": 5196,
         "comments": 0
       },
       "MWXbns4FV0s": {
-        "views": 1719825,
-        "likes": 18220,
+        "views": 1724921,
+        "likes": 18237,
         "comments": 225
       },
       "Ij3t8d5-bvM": {
-        "views": 506378,
+        "views": 506638,
         "likes": 7816,
         "comments": 8
       },
       "RgZvGEeXI10": {
-        "views": 527811,
+        "views": 529571,
         "likes": 3682,
         "comments": 0
       },
       "BerIP_Vq-T4": {
-        "views": 402631,
+        "views": 403201,
         "likes": 1676,
         "comments": 34
       },
       "DhJxlbxLh00": {
-        "views": 628774,
-        "likes": 1233,
+        "views": 630307,
+        "likes": 1236,
         "comments": 2
       },
       "Z3N-8wrO860": {
-        "views": 256301,
+        "views": 256852,
         "likes": 1838,
         "comments": 0
       },
       "m8fkHYTAFSw": {
-        "views": 2126310,
-        "likes": 25956,
+        "views": 2140192,
+        "likes": 25992,
         "comments": 0
       },
       "v_71o1VU28o": {
-        "views": 7436895,
-        "likes": 195341,
+        "views": 7450535,
+        "likes": 195387,
         "comments": 7122
       },
       "fV4uM0b3vmE": {
-        "views": 1876147,
-        "likes": 15451,
+        "views": 1884277,
+        "likes": 15455,
         "comments": 229
       },
       "MW6UEg1sTCw": {
-        "views": 284183,
+        "views": 284522,
         "likes": 6845,
         "comments": 0
       },
       "FVnDxtfJrIU": {
-        "views": 710969,
-        "likes": 4968,
+        "views": 712812,
+        "likes": 4969,
         "comments": 87
       },
       "cHDht7bt1R0": {
-        "views": 294040,
+        "views": 294331,
         "likes": 6088,
         "comments": 7
       },
       "yM5DM_wVee0": {
-        "views": 300138,
-        "likes": 1790,
+        "views": 301303,
+        "likes": 1792,
         "comments": 0
       },
       "ZBeU62LO5lo": {
-        "views": 541989,
-        "likes": 4401,
+        "views": 543409,
+        "likes": 4403,
         "comments": 62
       },
       "0hfnXfz1AAY": {
-        "views": 347871,
-        "likes": 1977,
+        "views": 348691,
+        "likes": 1976,
         "comments": 57
       },
       "lYyqyoj26HE": {
-        "views": 511675,
+        "views": 512198,
         "likes": 5426,
         "comments": 0
       },
       "k26hrbRooDE": {
-        "views": 443008,
+        "views": 444397,
         "likes": 5442,
         "comments": 5
       },
       "RMSb3uV8N3w": {
-        "views": 360054,
+        "views": 360198,
         "likes": 10612,
         "comments": 0
       },
       "Uw6LRf2Bgu4": {
-        "views": 805763,
-        "likes": 4992,
+        "views": 810113,
+        "likes": 4995,
         "comments": 93
       },
       "dE_Ro8Sac2M": {
-        "views": 24169931,
-        "likes": 386566,
-        "comments": 28330
+        "views": 24182844,
+        "likes": 386648,
+        "comments": 28333
       },
       "SGovymtCzvA": {
-        "views": 35833302,
-        "likes": 341701,
-        "comments": 28881
+        "views": 35845392,
+        "likes": 341752,
+        "comments": 28890
       },
       "G_ej20-QWng": {
-        "views": 4667441,
-        "likes": 102642,
+        "views": 4674861,
+        "likes": 102671,
         "comments": 4068
       },
       "jFPKynsdKDc": {
-        "views": 454638,
-        "likes": 3427,
+        "views": 456808,
+        "likes": 3430,
         "comments": 172
       },
       "PlhFFgHmlbs": {
-        "views": 1084149,
-        "likes": 6610,
-        "comments": 434
+        "views": 1085369,
+        "likes": 6612,
+        "comments": 436
       },
       "KYGb4thFNqk": {
-        "views": 1677151,
-        "likes": 31931,
+        "views": 1684919,
+        "likes": 31952,
         "comments": 465
       },
       "UypoqaWcUZ8": {
-        "views": 1030314,
-        "likes": 29283,
+        "views": 1032013,
+        "likes": 29289,
         "comments": 778
       },
       "M9G4guYg-i8": {
-        "views": 32322748,
-        "likes": 351875,
-        "comments": 30334
+        "views": 32341228,
+        "likes": 352034,
+        "comments": 30376
       },
       "KyBj7Pza2-s": {
-        "views": 287072,
-        "likes": 2206,
+        "views": 288017,
+        "likes": 2208,
         "comments": 154
       },
       "E4iZhAJMf-A": {
-        "views": 965131,
-        "likes": 7608,
+        "views": 966118,
+        "likes": 7609,
         "comments": 0
       },
       "jLeprQUimvU": {
-        "views": 1009856,
-        "likes": 29311,
-        "comments": 1000
+        "views": 1011927,
+        "likes": 29315,
+        "comments": 1003
       },
       "5JkTq9rOYI8": {
-        "views": 2392607,
-        "likes": 53528,
-        "comments": 1040
+        "views": 2405952,
+        "likes": 53591,
+        "comments": 1041
       },
       "gledHxEf--E": {
-        "views": 1664086,
-        "likes": 50143,
+        "views": 1668155,
+        "likes": 50164,
         "comments": 1907
       },
       "WucAJaLD0wM": {
-        "views": 451955,
-        "likes": 1496,
+        "views": 455878,
+        "likes": 1498,
         "comments": 15
       },
       "6POlUfjBIB4": {
-        "views": 2527312,
-        "likes": 19404,
+        "views": 2556488,
+        "likes": 19452,
         "comments": 333
       },
       "sZ6m0mFDQg8": {
-        "views": 384020,
+        "views": 384875,
         "likes": 3486,
         "comments": 8
       },
       "ulSPnhAilz8": {
-        "views": 557448,
+        "views": 558568,
         "likes": 4025,
         "comments": 2
       },
       "W8sPP1khub8": {
-        "views": 822802,
-        "likes": 18709,
+        "views": 829923,
+        "likes": 18708,
         "comments": 10
       },
       "1EsCgszzTb4": {
-        "views": 998526,
-        "likes": 8329,
-        "comments": 1050
+        "views": 1001353,
+        "likes": 8340,
+        "comments": 1052
       },
       "LOLXD85SThc": {
-        "views": 1793843,
-        "likes": 26654,
+        "views": 1808141,
+        "likes": 26670,
         "comments": 37
       },
       "gTG9evSpuWg": {
-        "views": 21977329,
-        "likes": 80097,
+        "views": 21979406,
+        "likes": 80101,
         "comments": 239
       },
       "peGBibgqNvc": {
-        "views": 282380,
+        "views": 282718,
         "likes": 7475,
         "comments": 2
       },
       "IQI2qaqHFlg": {
-        "views": 7885435,
-        "likes": 156677,
-        "comments": 9676
+        "views": 7946514,
+        "likes": 156836,
+        "comments": 9678
       },
       "XKYp0bYquv4": {
-        "views": 846090,
-        "likes": 7558,
+        "views": 847351,
+        "likes": 7559,
         "comments": 0
       },
       "ySqIbMA30C4": {
-        "views": 398285,
-        "likes": 884,
+        "views": 401050,
+        "likes": 885,
         "comments": 0
       },
       "sSZsC-fEmYE": {
-        "views": 305646,
-        "likes": 1608,
+        "views": 307612,
+        "likes": 1612,
         "comments": 0
       },
       "FVNI7zBuk-4": {
-        "views": 3854562,
-        "likes": 79967,
-        "comments": 2765
+        "views": 3876766,
+        "likes": 80123,
+        "comments": 2767
       },
       "I0AMsYdb4lI": {
-        "views": 1145541,
-        "likes": 31306,
+        "views": 1148187,
+        "likes": 31313,
         "comments": 1012
       },
       "S6bCbWKL7MU": {
-        "views": 59022,
+        "views": 59074,
         "likes": 145,
         "comments": 25
       },
       "nnffnIqaTrk": {
-        "views": 442262,
-        "likes": 3357,
+        "views": 447509,
+        "likes": 3372,
         "comments": 61
       },
       "Z8ehh3ANZak": {
-        "views": 1096828,
-        "likes": 26107,
+        "views": 1105132,
+        "likes": 26150,
         "comments": 903
       },
       "5ghQDVzhbS4": {
-        "views": 682175,
-        "likes": 15911,
+        "views": 693555,
+        "likes": 15920,
         "comments": 0
       },
       "RAhu-3UfMyo": {
-        "views": 341539,
-        "likes": 9914,
+        "views": 342560,
+        "likes": 9920,
         "comments": 15
       },
       "SFCtiFd855o": {
-        "views": 350879,
-        "likes": 10493,
+        "views": 353083,
+        "likes": 10494,
         "comments": 2
       },
       "hwtAaj4Ly3k": {
-        "views": 418710,
-        "likes": 11291,
+        "views": 420211,
+        "likes": 11324,
         "comments": 8
       },
       "eZ_slVaJ9lo": {
-        "views": 563795,
-        "likes": 2706,
+        "views": 569429,
+        "likes": 2713,
         "comments": 48
       },
       "v0z3wqqomts": {
-        "views": 50345,
-        "likes": 159,
+        "views": 51197,
+        "likes": 160,
         "comments": 0
       },
       "C4Ynks_2zyg": {
-        "views": 401509,
+        "views": 403995,
         "likes": 3026,
         "comments": 0
       },
       "5e5Q-_ZdEK4": {
-        "views": 401325,
-        "likes": 16781,
+        "views": 404369,
+        "likes": 16782,
         "comments": 18
       },
       "1EoSuiE3cJE": {
-        "views": 842213,
-        "likes": 3555,
+        "views": 856854,
+        "likes": 3572,
         "comments": 115
       },
       "bXGa92yC3t4": {
-        "views": 159289,
+        "views": 159980,
         "likes": 398,
         "comments": 7
       },
       "gjOJCOCuomQ": {
-        "views": 268428,
-        "likes": 2929,
+        "views": 271119,
+        "likes": 2935,
         "comments": 78
       },
       "cS7xovz4DH0": {
-        "views": 365670,
-        "likes": 6785,
+        "views": 371422,
+        "likes": 6806,
         "comments": 0
       },
       "67-rsmD5uAI": {
-        "views": 131700,
-        "likes": 389,
+        "views": 132904,
+        "likes": 390,
         "comments": 0
       },
       "LE1Ps3U5oX8": {
-        "views": 362990,
-        "likes": 6956,
-        "comments": 444
+        "views": 368495,
+        "likes": 6965,
+        "comments": 446
       },
       "c12fD7gMMHg": {
-        "views": 287470,
-        "likes": 4553,
+        "views": 296281,
+        "likes": 4598,
         "comments": 183
       },
       "7cxlLN3iGpQ": {
-        "views": 119878,
-        "likes": 2168,
+        "views": 123405,
+        "likes": 2188,
         "comments": 41
       },
       "B4w_nTTLNMY": {
-        "views": 176180,
-        "likes": 228,
+        "views": 180931,
+        "likes": 230,
         "comments": 0
       },
       "Dp2xVG6YHf0": {
-        "views": 230781,
-        "likes": 1068,
-        "comments": 35
+        "views": 240869,
+        "likes": 1084,
+        "comments": 36
       },
       "apsZ4ukW_mg": {
-        "views": 286868,
-        "likes": 8916,
+        "views": 290636,
+        "likes": 8917,
         "comments": 5
       },
       "9g9ZKNsECFQ": {
-        "views": 153366,
-        "likes": 583,
+        "views": 156898,
+        "likes": 585,
         "comments": 60
       },
       "21X2GdALul8": {
-        "views": 169284,
-        "likes": 3168,
+        "views": 172923,
+        "likes": 3187,
         "comments": 84
       },
       "XL94EDMvGEI": {
-        "views": 105536,
-        "likes": 1441,
-        "comments": 14
+        "views": 113943,
+        "likes": 1468,
+        "comments": 16
       },
       "BPPoj_46Hrk": {
-        "views": 359,
-        "likes": 18,
+        "views": 546,
+        "likes": 24,
         "comments": 3
       },
       "43q6YrF4IOg": {
-        "views": 202549,
-        "likes": 6180,
-        "comments": 277
+        "views": 214492,
+        "likes": 6263,
+        "comments": 278
+      },
+      "PhosUTeQREA": {
+        "views": 164471,
+        "likes": 9274,
+        "comments": 1
       }
     }
   },
@@ -197309,6 +197327,61 @@
         "v0z3wqqomts": 159,
         "BPPoj_46Hrk": 18
       },
+      "19": {
+        "qQ8BBgJFPWU": 67312,
+        "JrUwYB-h8uQ": 42710,
+        "j2wFPy9peIg": 23016,
+        "JBfwh3xPtJw": 13616,
+        "pjvG81FjfA4": 25699,
+        "ZaMdlGqjPpA": 19834,
+        "ymFhIjds9A0": 14942,
+        "2oSjT3W9mDA": 20069,
+        "j5cWxhNLFfI": 85225,
+        "3CDz-m8vaIU": 37835,
+        "M8RQz7r-4w8": 16605,
+        "d2b9OwP4PFU": 2812,
+        "j1PSgXzdbpI": 13386,
+        "dCFb_jMsz1k": 13168,
+        "_W8LIyU-GgQ": 7945,
+        "VmwtJVuSCKU": 106,
+        "orMeGkf79Ow": 27748,
+        "tr9ivQHD_hE": 68,
+        "8_hW-GGWGJw": 12311,
+        "0bCqzv61u1w": 1967,
+        "Z7jDqOwX5YU": 52,
+        "OBEGGjLikXc": 11,
+        "vUj6MQgxeB0": 18123,
+        "zraowFlp7GE": 16,
+        "GeMgnJU2rnU": 22164,
+        "CX9iv4eG4tY": 12761,
+        "fNintJnKh1Q": 13338,
+        "OMw2MhB8Mss": 9318,
+        "XmDTuNJE-t4": 15030,
+        "u9uw2U-0Emc": 15151,
+        "BKOnD5znLWY": 8753,
+        "wlmQnXVWV5I": 28254,
+        "B44aoOYXvxU": 36,
+        "yRL_6zEtX3M": 12738,
+        "RqgL-MT4Hmg": 23920,
+        "2mFmioawM_4": 25291,
+        "J69sE4hDjCk": 17348,
+        "ilLLQ86IJew": 33,
+        "-1FKQFryOvE": 38,
+        "q7fPgc6nRfU": 197,
+        "20mIepCwtSQ": 3354,
+        "XuAseDuT_eE": 9319,
+        "Dt-Urn3-l28": 2468,
+        "r2he71F8J_A": 24147,
+        "2NPvR6FCHO0": 137,
+        "vd27h22XybY": 15815,
+        "EFbS6gS5b1w": 12330,
+        "mOEoTYxMwT8": 56,
+        "19ab1rdpxdU": 6658,
+        "WucAJaLD0wM": 1498,
+        "S6bCbWKL7MU": 145,
+        "v0z3wqqomts": 160,
+        "BPPoj_46Hrk": 24
+      },
       "00": {
         "qQ8BBgJFPWU": 67283,
         "JrUwYB-h8uQ": 42708,
@@ -200506,6 +200579,7 @@
       "16": 0,
       "17": 0,
       "18": 0,
+      "19": 0,
       "00": 0,
       "01": 0,
       "02": 0,
@@ -431917,6 +431991,139 @@
         "v0z3wqqomts": 50345,
         "BPPoj_46Hrk": 359
       },
+      "19": {
+        "qQ8BBgJFPWU": 6690828,
+        "JrUwYB-h8uQ": 900273,
+        "MO3SdbzMwiU": 866116,
+        "j2wFPy9peIg": 1091785,
+        "EGnfWC0jwbI": 610396,
+        "CsEqec-_kIs": 1739995,
+        "qm8jPARc_vc": 372015,
+        "dc6xCwn1ABI": 414203,
+        "JBfwh3xPtJw": 670007,
+        "pjvG81FjfA4": 679905,
+        "ZaMdlGqjPpA": 931285,
+        "ymFhIjds9A0": 565306,
+        "QZHA6dpQJRw": 5204426,
+        "2oSjT3W9mDA": 690836,
+        "4iRThhHVlT4": 1048659,
+        "j5cWxhNLFfI": 3028432,
+        "TuNkrwce7Ew": 2956129,
+        "Io2AOti-oHk": 549749,
+        "PlZysuDCgqM": 438150,
+        "6RNIJuyzmKs": 397219,
+        "U9EE5xUiPfw": 1768842,
+        "XyMWzLrIjzw": 899624,
+        "4mTkN5-yzEc": 650650,
+        "uQGSn2I_6KQ": 2805216,
+        "yuH4OnvoADU": 10524810,
+        "tTX6sIZRlCo": 2103765,
+        "BQo2dMZDXzs": 1800528,
+        "7FwvAKbgakQ": 2998782,
+        "3CDz-m8vaIU": 635164,
+        "8hZZEudH4xg": 835258,
+        "7RSYjHVuQ4U": 709623,
+        "M8RQz7r-4w8": 457835,
+        "F3Ol70wm4oM": 775776,
+        "eW8sob7aUEw": 362716,
+        "ngC8HSvBGnA": 41469,
+        "oyKKJ_wCtQo": 194031,
+        "5eIlwH0Ql9U": 285236,
+        "cN1_EHD9KdM": 690269,
+        "RLTaryOJ5Yw": 378454,
+        "84md821XBIo": 537163,
+        "Rx11TFn1KMo": 1358720,
+        "d2b9OwP4PFU": 539273,
+        "j1PSgXzdbpI": 842002,
+        "dCFb_jMsz1k": 897884,
+        "_W8LIyU-GgQ": 679182,
+        "VmwtJVuSCKU": 116283,
+        "orMeGkf79Ow": 998394,
+        "tr9ivQHD_hE": 12285,
+        "8_hW-GGWGJw": 1565974,
+        "qsM1b-sUj9U": 2096585,
+        "mgfdQ7jmGsM": 337395,
+        "hgjLpis8rhw": 1980946,
+        "uvHq4NeLJ-I": 6945959,
+        "WT6FJaxawvw": 19177433,
+        "bWvItj_PXYI": 1639559,
+        "qdsRMhNSkj8": 3692593,
+        "NtfyuIIxWV4": 4007618,
+        "GAi3OGgtz5c": 62023,
+        "eG3lTsNx4XQ": 4794106,
+        "TS51fihiO68": 2447144,
+        "_osWOZ3OCR4": 2780347,
+        "BkWkBhjkV_k": 680412,
+        "lDMXhdgqO48": 318018,
+        "gVelBgGPLIQ": 746109,
+        "xxX22R1a6oQ": 190107,
+        "9lIjUb7TIkc": 45626,
+        "kvw-jzQwpRA": 165747,
+        "HCClcdk0Vb8": 10711,
+        "8GY1DiHL39s": 120082,
+        "nWDvzIpgSAI": 4436,
+        "YvE1AvTSWnw": 1355,
+        "0EPLxiG4ffw": 11,
+        "gxDExUflhKM": 27571,
+        "nxJqzFfqXvk": 4926,
+        "ObAHUaNtQzw": 14,
+        "oDjyAmMY-TM": 49917,
+        "JtZJvfwiYwY": 3467,
+        "1GpiSZHg4Dg": 1163,
+        "LO1teqC7olE": 4539,
+        "DRHVmr9CJW4": 312,
+        "0bCqzv61u1w": 168621,
+        "Z7jDqOwX5YU": 9476,
+        "OBEGGjLikXc": 1273,
+        "vUj6MQgxeB0": 431282,
+        "YAFxgKFgMCk": 700967,
+        "zraowFlp7GE": 1709,
+        "4egSTWL9zl8": 378743,
+        "KzrAD_gA3gY": 580921,
+        "CVN1K1_qcJ4": 755650,
+        "BTY0Qc_xvak": 896111,
+        "GeMgnJU2rnU": 1986491,
+        "CX9iv4eG4tY": 431091,
+        "fNintJnKh1Q": 715941,
+        "OMw2MhB8Mss": 664031,
+        "pOjqxz3dXVk": 765525,
+        "yHHpjt7uG_s": 95583,
+        "Nm5sDmHLP38": 668094,
+        "tGJkdAKgFm4": 1289287,
+        "bnIf8EQtjYI": 348874,
+        "_jmzlqEXEGQ": 263402,
+        "XfTnCwNp5a0": 15972970,
+        "XmDTuNJE-t4": 669588,
+        "0qDYw4yG7N4": 276,
+        "u9uw2U-0Emc": 1270969,
+        "BKOnD5znLWY": 558408,
+        "wlmQnXVWV5I": 801568,
+        "B44aoOYXvxU": 5076,
+        "yRL_6zEtX3M": 185073,
+        "RqgL-MT4Hmg": 685356,
+        "2mFmioawM_4": 993735,
+        "J69sE4hDjCk": 187968,
+        "ilLLQ86IJew": 11674,
+        "-1FKQFryOvE": 2060,
+        "q7fPgc6nRfU": 52046,
+        "20mIepCwtSQ": 130793,
+        "XuAseDuT_eE": 633309,
+        "Dt-Urn3-l28": 458324,
+        "r2he71F8J_A": 1526037,
+        "2NPvR6FCHO0": 37100,
+        "vd27h22XybY": 674491,
+        "EFbS6gS5b1w": 692704,
+        "mOEoTYxMwT8": 9792,
+        "19ab1rdpxdU": 364824,
+        "oGAzDVtifGo": 375800,
+        "cHDht7bt1R0": 294331,
+        "yM5DM_wVee0": 301303,
+        "WucAJaLD0wM": 455878,
+        "gTG9evSpuWg": 21979406,
+        "S6bCbWKL7MU": 59074,
+        "v0z3wqqomts": 51197,
+        "BPPoj_46Hrk": 546
+      },
       "00": {
         "qQ8BBgJFPWU": 6673772,
         "JrUwYB-h8uQ": 899060,
@@ -435949,6 +436156,7 @@
       "16": 0,
       "17": 0,
       "18": 0,
+      "19": 0,
       "00": 0,
       "01": 0,
       "02": 0,
@@ -504313,6 +504521,61 @@
         "v0z3wqqomts": 0,
         "BPPoj_46Hrk": 3
       },
+      "19": {
+        "qQ8BBgJFPWU": 51,
+        "JrUwYB-h8uQ": 20,
+        "j2wFPy9peIg": 29,
+        "JBfwh3xPtJw": 37,
+        "pjvG81FjfA4": 323,
+        "ZaMdlGqjPpA": 0,
+        "ymFhIjds9A0": 0,
+        "2oSjT3W9mDA": 0,
+        "j5cWxhNLFfI": 33,
+        "3CDz-m8vaIU": 25,
+        "M8RQz7r-4w8": 42,
+        "d2b9OwP4PFU": 115,
+        "j1PSgXzdbpI": 8,
+        "dCFb_jMsz1k": 0,
+        "_W8LIyU-GgQ": 9,
+        "VmwtJVuSCKU": 8,
+        "orMeGkf79Ow": 73,
+        "tr9ivQHD_hE": 2,
+        "8_hW-GGWGJw": 81,
+        "0bCqzv61u1w": 214,
+        "Z7jDqOwX5YU": 0,
+        "OBEGGjLikXc": 0,
+        "vUj6MQgxeB0": 0,
+        "zraowFlp7GE": 0,
+        "GeMgnJU2rnU": 0,
+        "CX9iv4eG4tY": 0,
+        "fNintJnKh1Q": 0,
+        "OMw2MhB8Mss": 10,
+        "XmDTuNJE-t4": 17,
+        "u9uw2U-0Emc": 0,
+        "BKOnD5znLWY": 0,
+        "wlmQnXVWV5I": 33,
+        "B44aoOYXvxU": 0,
+        "yRL_6zEtX3M": 2,
+        "RqgL-MT4Hmg": 7,
+        "2mFmioawM_4": 10,
+        "J69sE4hDjCk": 6,
+        "ilLLQ86IJew": 0,
+        "-1FKQFryOvE": 0,
+        "q7fPgc6nRfU": 3,
+        "20mIepCwtSQ": 11,
+        "XuAseDuT_eE": 0,
+        "Dt-Urn3-l28": 128,
+        "r2he71F8J_A": 478,
+        "2NPvR6FCHO0": 3,
+        "vd27h22XybY": 3,
+        "EFbS6gS5b1w": 6,
+        "mOEoTYxMwT8": 0,
+        "19ab1rdpxdU": 17,
+        "WucAJaLD0wM": 15,
+        "S6bCbWKL7MU": 25,
+        "v0z3wqqomts": 0,
+        "BPPoj_46Hrk": 3
+      },
       "00": {
         "qQ8BBgJFPWU": 51,
         "JrUwYB-h8uQ": 20,
@@ -507425,6 +507688,7 @@
       "16": 0,
       "17": 0,
       "18": 0,
+      "19": 0,
       "00": 0,
       "01": 0,
       "02": 0,
