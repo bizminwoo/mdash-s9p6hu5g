@@ -948,18 +948,21 @@ function realCum(songs, snaps, id, totalNow){
     const v = snaps[i].stats[id]; if(!v || v.views == null) continue;
     if(first == null){ first = i; real = (g.adFrom && snaps[i].date > g.adFrom) ? 0 : v.views; continue; }
     const a = snaps[i-1].stats[id]; if(!a || a.views == null) continue;
-    if(!isAd(snaps[i-1].date)) real += Math.max(0, v.views - a.views - adCut(songs, id, snaps[i-1].date));
+    // 2026-12-01 민우님: 누적 칸도 "실제" 조회수가 보이게 — 광고 기간 날짜는 통째로 빼지 않고 그날 광고 노출만 뺀다(일별 칸과 같은 방식, 추정). 수익 계산은 그대로.
+    const gain = v.views - a.views, d0 = snaps[i-1].date;
+    if(!isAd(d0)) real += Math.max(0, gain - adCut(songs, id, d0));
+    else { const ad = adTv(songs, id, d0); if(ad != null) real += Math.max(0, gain - ad); }
   }
   if(real == null) return null;
   const last = snaps[snaps.length-1], lv = last.stats[id];
-  if(lv && lv.views != null && totalNow != null && !isAd(last.date)) real += Math.max(0, totalNow - lv.views);
+  if(lv && lv.views != null && totalNow != null){ const g2 = totalNow - lv.views; if(!isAd(last.date)) real += Math.max(0, g2); else { const ad = adTv(songs, id, last.date); if(ad != null) real += Math.max(0, g2 - ad); } }
   return Math.min(real, totalNow ?? real);
 }
 function adSplitCell(total, ad, prefix){
   // 노출 기준(2026-10-27)이라 그날 노출이 늘어난 조회수보다 조금 많을 수 있음 → 광고분은 늘어난 만큼까지만, 실제는 0 아래로 안 내려감
   if(prefix.trim() !== "총") ad = Math.min(ad, Math.max(0, total));
   const real = Math.max(0, total - ad);
-  return `<span class="exval">${prefix}${nf.format(total)}</span><div class="extag">📣 ${prefix.trim() === "총" ? "광고 기간" : "광고"} ${nf.format(ad)} · 실제 <b>${nf.format(real)}</b></div>`;
+  return `<span class="exval">${prefix}${nf.format(total)}</span><div class="extag">📣 ${prefix.trim() === "총" ? "광고" : "광고"} ${nf.format(ad)} · 실제 <b>${nf.format(real)}</b></div>`;
 }
 
 // 유통사별 추정 정산 — 입금월 기준 (2026-09-29 민우님: "서비스월 말고 정산받는 월로")
