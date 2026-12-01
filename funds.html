@@ -343,7 +343,7 @@
 
   // 분류 옵션
   const AREA={
-    사업:[["레이벡스","레이벡스 월급"],["엔터","엔터 수익(틱톡 해외정산)"],["음원IP","음원IP 수익(스트리밍)"],["음저협","음저협 저작권료"],["음원","엔터사업부(제작·광고 등)"],["틱톡","틱톡 에이전시"],["화장품","화장품"],["공통","사업 공통"]],
+    사업:[["레이벡스","레이벡스 월급"],["엔터","엔터 수익(해외정산·프로모션·행사 등)"],["음원IP","음원IP 수익(스트리밍)"],["음저협","음저협 저작권료"],["음원","엔터사업부(제작·광고 등)"],["틱톡","틱톡 에이전시"],["화장품","화장품"],["공통","사업 공통"]],
     통과성:[["MOT","MOT 통과성"]],
     개인:[["주거","주거(월세 등)"],["통신","통신(폰·인터넷)"],["상환","상환(개인회생·법무)"],["식비","식비(외식·혼밥)"],["술","술(친구·유흥)"],["배민","배달-배민"],["쿠팡이츠","배달-쿠팡이츠"],["여친","데이트"],["가족","가족"],["여행","여행"],["내구재","내구재(가전 등)"],["의류","의류"],["의료","의료"],["교통","교통(택시·KTX)"],["보험","보험"],["미용","미용(머리)"],["헬스","헬스장"],["쇼핑","쇼핑(쿠팡·면세점)"],["구독","구독·멤버십"],["선물","선물"],["벌금","벌금·과태료"],["미확정","미확정(PG·송금)"],["생활","생활 잡비"],["문화","문화·여가"]]
   };
@@ -1318,10 +1318,20 @@
     if(entInc||entExp){
       tI+=entInc; tE+=entExp;
       row("엔터사업부","var(--c-music)",entInc,entExp,{note:"선투자형 · 회수는 발매 3개월 뒤부터"});
-      row("↳ 엔터 (틱톡 해외정산)","",sumIn("엔터"),0,{sub:1});
-      row("↳ 음원IP (스트리밍 정산)","",sumIn("음원IP"),0,{sub:1});
-      row("↳ 음저협 저작권료","",sumIn("음저협"),0,{sub:1});
-      if(sumIn("음원")) row("↳ 기타 음원 정산","",sumIn("음원"),0,{sub:1});
+      // 2026-12-01 민우님: 수입도 무엇인지 보이게 — 건별(음원IP는 유통사별) 세부 항목 표시
+      const incItems=(area,keyFn)=>{
+        const g={};
+        m.filter(t=>t.kind==="수입"&&t.scope==="사업"&&t.area===area).forEach(t=>{const k=keyFn(t.memo||"");g[k]=(g[k]||0)+t.amount;});
+        Object.entries(g).sort((a,b)=>b[1]-a[1]).forEach(([k,v])=>body.insertAdjacentHTML("beforeend",
+          `<tr><td style="padding-left:42px"><span class="name" style="font-size:12.5px;color:var(--ink-soft)">· ${k}</span></td>
+           <td class="num" style="font-size:12.5px;color:var(--ink-soft)">${won(v)}</td><td class="num">—</td><td class="num"></td></tr>`));
+      };
+      const distOf=s=>{const x=s.match(/\(([^,)]+)/);return x?x[1].replace(/\s*[\d·]+월분.*$/,"").trim():s;};
+      const shortMemo=s=>s.replace(/\(부가세 제외\)|, ?부가세 제외|부가세 제외,? ?/g,"").replace(/\(\s*\)/g,"").trim();
+      if(sumIn("엔터")){ row("↳ 엔터 수익 (해외정산·프로모션·행사 등)","",sumIn("엔터"),0,{sub:1}); incItems("엔터",shortMemo); }
+      if(sumIn("음원IP")){ row("↳ 음원IP (유통사 스트리밍 정산)","",sumIn("음원IP"),0,{sub:1}); incItems("음원IP",distOf); }
+      if(sumIn("음저협")) row("↳ 음저협 저작권료","",sumIn("음저협"),0,{sub:1});
+      if(sumIn("음원")){ row("↳ 제작비 수령·기타 음원 정산","",sumIn("음원"),0,{sub:1}); incItems("음원",shortMemo); }
       subItems("음원");
     }
     // 틱톡
