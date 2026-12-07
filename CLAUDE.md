@@ -5,75 +5,196 @@
 
 - 공개 URL: https://bizminwoo.github.io/mdash-s9p6hu5g/ (noindex)
 - 이 저장소 = 수집 파이프라인 + 데이터 + 정적 페이지 전부. push 하면 곧 배포다.
+- 이 문서는 2026-12-07 에 실제 코드와 대조해 다시 썼다. "미확인"이라고 적힌 곳은 확인하지 못한 것이다.
 
 ## 구조
 
 ```
-fetch.mjs              내 곡+마케팅 수집 → data/snapshots.json → index.html + bep.html 생성
-                       AI 음원도 같이 수집 → data/ai-snapshots.json → ai.html 생성
-fetch-trending.mjs     인기급상승 차트 30곡 + 경쟁사 수집 → data/trending.json → trending.html 생성
-fetch-spotify.mjs      스포티파이 인기도(보류 중 — 아래 참고) → data/spotify.json
-*.template.html        페이지 템플릿. /*__DATA__*/ null 자리에 JSON 주입 방식
+fetch.mjs              내 곡+마케팅 수집 → data/snapshots.json → index.html 생성
+                       (AI 음원 수집·ai.html 생성은 2026-12-07 중단 — 아래 '보류/주의')
+fetch-trending.mjs     인기급상승 차트 + 경쟁사 수집 → data/trending.json → trending.html + detail.html 생성
+page-data.mjs          페이지에 넣을 '가벼운 사본' 만들기 (아래 '주입 데이터 자르기 규칙')
+safe-io.mjs            데이터 파일 안전 저장(임시 파일→이름 바꾸기) / 깨진 JSON 은 덮어쓰지 않고 중단
 nav.mjs                상단 탭 목록 한 곳 관리 → 템플릿의 <!--__NAV__--> 자리에 주입
-songs.json             내 곡 목록 {url, title, share} — share: 수익 지분(0=선급 제외, 0.5=공동제작)
-ai-songs.json          AI 음원 목록 (songs.json과 같은 형식) — ai.html 대시보드용
-competitors.json       경쟁사 곡 {url, title, likes?} — likes:true면 시간별 좋아요+조회수 상세 추적
-marketing.json         마케팅 참고 트랙 (수익/합계 미포함, 대시보드 별도 섹션)
-experiments.json       구보(구독보장) 캠페인 기록 → bep.html 손익분기 분석
+dashboard.template.html  index.html 템플릿 (/*__DATA__*/ null 자리에 JSON 주입)
+trending.template.html   trending.html(🎯 경쟁사 분석) 템플릿
+detail.template.html     detail.html(🔎 상세 추적 — likesTrack 곡의 시간·일 단위 스트리밍/좋아요/댓글) 템플릿
+detect-releases.mjs    경쟁사 아티스트 신곡 자동 감지 → competitors.json 에 추가 + data/new-releases.json 에 기록
+                       (어디서 주기적으로 도는지는 미확인. 공덕 PC에 'ReleaseWatch' 예약 작업이 있으나 연결 여부 미확인.
+                        GitHub Actions 워크플로에서는 돌지 않는다)
+build-case-study.mjs   미팅용 사례 페이지(case-a-p3x8v2/, case-b-r7m4k1/)와 proposal.html(🎤 아티스트 제안) 생성 — 가명 표기
+build-partner-share.mjs  거래처 공유용 곡별 페이지(wjh-stream-k7q2m9/, chs-stream-r4t8wz/) 생성
+build-rayvex-share.mjs   레이벡스 공유 페이지(share-rayvex/, git 무시) 생성
+fetch-spotify.mjs      스포티파이 인기도 수집(보류 — 어디서도 실행하지 않음). data/spotify.json 도 남아만 있다
+test-recent-day-ads.mjs  '최근 하루 광고 차감 검증' 셀 로직 테스트 — `node --test test-recent-day-ads.mjs`
+
+songs.json             내 곡 목록 (필드 설명 아래)
+ai-songs.json          AI 음원 목록 (수집 중단, 파일만 보존)
+competitors.json       경쟁사 곡 (필드 설명 아래)
+marketing.json         마케팅 참고 트랙 {url, title, start, hidden} — 수익/합계 미포함
+experiments.json       구보(구독보장) 캠페인 기록 — 이걸 쓰던 bep.html(마케팅 BEP 페이지)은 2026-09-10 삭제됨. 데이터만 보존
+likes-purchases.json   좋아요 구매 이력 {영상id: [{at: 반영 완료일, from: 주문 접수일, n: 수량}]} — 그래프의 노란 표시·일자별 표 색칠용.
+                       fetch.mjs 가 C:/snshelper-bot/likes_purchased.json(구매봇 장부)이 있는 PC에서 새 기록을 합쳐 넣는다
+ad-command.json        구글 광고 자동 집행 명령 목록 (ad-script.js.txt 가 읽는다)
+ad-script.js.txt       구글 애즈 스크립트(자동 신곡 광고) 원본 — 구글 애즈 화면에 붙여 넣어 쓰는 코드
+AD-VERIFICATION.md     2026-09-29 '이별행동' 최근 하루 광고 차감 검증 기록
 data/                  수집 데이터 (git으로 관리됨 — 지우면 안 됨)
-.github/workflows/hourly-collect.yml   매시간 수집 워크플로
-funds.html             자금 현황 (별도 문서에서 생성됨 — 자금 데이터 갱신은 사용자만)
+  snapshots.json         내 곡: songs / snapshots(날짜별) / current / hourly / hourlyMin
+  trending.json          경쟁사: videos / snapshots / chartDates / chartCurrent / current / hourlyViews·Likes·Comments(+Min)
+                         / chartFetchedAt·chartSource(차트를 실제로 얻은 시각·경로, 2026-12-07 추가)
+  ai-snapshots.json      AI 음원 (수집 중단, 보존)
+  recent-day-ad-verification.json  최근 하루 광고 차감 검증 자료 (index 의 해당 셀 전용)
+  new-releases.json      detect-releases.mjs 의 신곡 감지 기록
+  prodcost.json          음원 제작비 현황 데이터 (prodcost.html 이 읽음)
+  spotify.json           (보류)
+index.html / trending.html / detail.html   수집 때마다 다시 만들어지는 페이지
+ai.html                마지막으로 만들어진 채 남아 있는 파일 (탭에는 없음, 더 갱신 안 됨)
+prodcost.html          💿 음원 제작비 현황 — 정적 페이지 (data/prodcost.json)
+proposal.html          🎤 아티스트 제안 — build-case-study.mjs 가 생성
+funds.html             💼 자금 현황 (별도 문서에서 생성됨 — 자금 데이터 갱신은 사용자만)
+.github/workflows/hourly-collect.yml   GitHub Actions 백업 수집 워크플로
 ```
 
-곡 추가/삭제 = 해당 json 수정 후 push. 다음 수집 때 자동 반영, 줄을 지우면 목록에서 빠진다.
+리포 밖: `C:\Users\이민우\.gads\collect-ad-views.mjs` — 구글 애즈 광고 조회수를 받아 songs.json 의 날짜별 광고 값을
+채우고 커밋·push 한다(공덕 PC 예약 작업 `GadsAdViewsHourly`, 매시 06분).
+
+곡 추가/삭제 = 해당 json 수정 후 push. 다음 수집 때 자동 반영, 줄을 지우면 목록에서 빠진다(쌓인 수치는 data 에 남는다).
 경쟁사 곡은 **아트트랙(Topic 채널 음원 영상) 기준** — MV/공식오디오 아님. 못 찾으면 등록하지 말 것.
 
-## 수집 (3중 구조 — 2026-09-17 기준 주력은 PC)
+### songs.json 필드
 
-1. **주 PC 정각 수집** (작업 스케줄러 "MusicDashboard-Daily", 매시 00분, 24개 트리거, 실패 시 1분 뒤 2회 재시도):
-   리포 밖 `C:\Users\PC\music-dashboard\run.bat` 를 `run-hidden.vbs` 로 **창 없이** 실행 (pull→수집→push).
-   run.bat 은 같은 폴더의 `secrets.bat`(사용자가 만든 `set YT_API_KEY=...`, git 밖)이 있으면 Data API 로 수집(약 20초),
-   없으면 yt-dlp 폴백(25곡 기준 약 6분 — yt-dlp 경로는 config.mjs, PYTHONUTF8=1 필수).
-2. **주 PC 감시견** ("MusicDashboard-Watchdog", 매시 05분부터 10분 간격): 원격 data 안의 실제 수집 시각을 보고
-   이번 시간대 수집이 없고 5분이 지났으면 run.bat 실행. (커밋 시각이 아니라 **데이터 안의 시각**을 봐야 함 — 과거 사고 있었음)
-3. **GitHub Actions** (hourly-collect.yml, cron `5,25,45 * * * *`): PC 꺼졌을 때의 백업.
-   GitHub 스로틀링으로 실제로는 **4~5시간에 1회**만 돈다(2026-09 기준). 조회수·좋아요 = Data API(시크릿 `YT_API_KEY`),
-   차트 = charts.youtube.com innertube.
+| 필드 | 뜻 |
+|---|---|
+| url, title | 유튜브 링크, 표시 이름 |
+| share | 수익 지분 (1=100%, 0.5=공동제작, 0=선급곡 — 스트리밍 합계에는 100% 넣고 수익에서만 뺌) |
+| release | 발매일 — 발매 타임라인·신곡 비교의 기준점 |
+| dist | 유통사 (단가·입금월 계산에 사용) |
+| distBefore | {until, dist} — 그날까지는 이전 유통사로 정산 |
+| recv | 유통사에서 실제로 받는 비율 (없으면 share) |
+| payout | 내가 아티스트에게 정산해 줘야 하는 몫 — 수익에서만 차감 |
+| payee | 정산받는 아티스트 이름 |
+| pending | true = 인접권 정리 전 — 맨 아래 별도 칸에서 추적만, 합계·수익 제외 |
+| pendingUntil | 그 날짜까지만 합계·수익 제외 (인수 완료 시점) |
+| pinUntil | 그 날짜까지 목록 맨 위 고정 |
+| bottom | true = 목록 맨 아래 고정 |
+| hidden | true = 수집은 계속, 화면·합계·수익에서 모두 뺌 |
+| adViews | true = 광고 조회 곡 — 모든 합계에서 제외 (현재 쓰는 곡 없음) |
+| adFrom, adTo | 광고 집행 기간 — 그 날짜들은 합계·수익에서 통째로 제외. adTo 없으면 진행 중 |
+| adViewsByDay | {날짜: 광고조회수} — 그날 증가분에서 이만큼만 빼고 합계·수익에 넣음 (부분 차감) |
+| adImprByDay, adTrueviewByDay | {날짜: 광고 노출 / TrueView} — 화면의 '총/광고/실제' 구분 표시 전용. 합계·수익 계산엔 안 씀 |
+| adShade | [[시작,끝],...] — 곡별 상세 그래프의 광고 음영 표시 전용 |
+| adVerificationPending | true = '최근 하루' 셀을 검증된 광고 자료가 있을 때만 차감해 보여 줌 (현재 쓰는 곡 없음) |
+
+### competitors.json 필드
+
+url, title / likes(일 단위 좋아요만) / likesTrack(시간·일 단위 상세 추적 → detail.html) / group(iron·insta = 트윗엔터 표,
+test = '-레이벡스 음원-' 표) / hourly(시간별 좋아요·댓글도 기록) / addedAt(추가일 — 상세 추적 정렬) /
+autoAdded(detect-releases 가 자동 추가) / pinTop, hourlySince(공유 페이지 생성 스크립트용 — 수집 스크립트는 안 읽음).
+
+## 수집
+
+확인된 사실 (2026-12-07 기준):
+
+- **매시 정각 수집**: 커밋 `manual update`(작성자 bizminwoo)가 매시 00분에 올라온다. 조회수·좋아요 수집 + 페이지 생성.
+  **공덕 PC(DESKTOP-SRUC5N7)에는 `MusicDashboard-*` 예약 작업이 없다.** 다른 PC('rayvex-pc', `C:\Users\PC`)에서
+  도는 것으로 보이나 **미확인**이다. 예전 문서에는 "리포 밖 `C:\Users\PC\music-dashboard\run.bat` 를 vbs 로 창 없이 실행
+  (pull→수집→push), 작업 스케줄러 MusicDashboard-Daily(매시 00분)·MusicDashboard-Watchdog(05분부터 10분 간격)"이라고
+  적혀 있었다 — 지금도 그대로인지는 그 PC에서 확인해야 한다.
+- **GitHub Actions** (hourly-collect.yml, cron `5,25,45 * * * *`): 백업. GitHub 스로틀링으로 실제로는 몇 시간에 1회 돈다.
+  조회수·좋아요 = Data API(시크릿 `YT_API_KEY`). 커밋 메시지 `auto update`.
+- **광고 조회수 반영**: 공덕 PC `GadsAdViewsHourly`(매시 06분) → songs.json 수정·커밋·push.
+- **차트**: 원래 차트 API(charts.youtube.com)는 2026-11-20 무렵부터 403 으로 막혀 있고, 실패하면 kworb 표로 대신 받는다.
+  실제로 얻은 시각·경로는 data/trending.json 의 `chartFetchedAt`·`chartSource`("youtube"|"kworb")에 남고,
+  경쟁사 분석 페이지 상단에 "차트 갱신: 날짜 시각 (경로)"로 보인다. 3시간 넘게 갱신이 없으면 ⚠ 표시.
 
 수집 창(cmd)이 화면에 뜨면 안 됨 — 사용자가 닫으면 0xC000013A 로 죽는다(2026-09-17 17:00 사고). 항상 vbs 래퍼로 실행할 것.
 
-다른 컴퓨터에서는 코드 수정→push만 하면 된다. 수집은 GitHub/주 PC가 알아서 한다.
-직접 수집을 돌리려면: `node fetch.mjs && node fetch-trending.mjs` (환경변수 YT_API_KEY 있으면 Data API 사용).
+화면만 다시 만들기(수집 없음): `node fetch.mjs --render` , `node fetch-trending.mjs --render`.
+직접 수집: `node fetch.mjs && node fetch-trending.mjs` (환경변수 YT_API_KEY 있으면 Data API, 없으면 yt-dlp/내부 API).
+
+### 수집 안전장치 (2026-12-07)
+
+- 데이터 파일은 `<이름>.tmp` 에 다 쓴 뒤 이름을 바꿔 끼운다(safe-io.mjs). 쓰는 중 꺼져도 JSON 이 반쯤 잘리지 않는다. `*.tmp` 는 git 무시.
+- 읽을 때 JSON 이 깨져 있으면 **덮어쓰지 않고 오류로 끝난다**. 복구: `git checkout HEAD -- data/<파일>` 후 다시 실행.
+- **워크플로 개선은 아직 반영되지 않았다**: job 시간제한(timeout-minutes), "이번 시간 칸이 이미 있으면 수집 건너뛰기",
+  push 전 data/*.json 검증을 넣은 새 hourly-collect.yml 을 만들었지만, 공덕 PC의 git 인증(OAuth 앱)에 `workflow` 권한이
+  없어 push 가 거절됐다. 민우님이 권한을 추가하거나(`gh auth refresh -h github.com -s workflow`) GitHub 웹에서 직접
+  고쳐야 한다. 그때까지 Actions 는 예전처럼 칸이 차 있어도 현재값만 바뀐 채 커밋한다.
 
 ## 데이터 모델 (핵심 규칙)
 
 - **날짜별 스냅샷** = 그날 첫 수집값으로 고정, 재수집해도 안 덮음 (신규 곡 기준값만 추가).
   하루 스트리밍 = 다음날 스냅샷 − 그날 스냅샷. `locked: true` 스냅샷은 절대 수정 금지 (실측 보정값).
 - **시간별 칸** (`hourly[날짜][시]`) = **그 시간의 첫 수집만 기록(write-once)** — 백업 수집이 늦게 와도 안 덮음.
-  수집된 "분"을 `hourlyMin`에 함께 기록한다.
+  수집된 "분"을 `hourlyMin`에 함께 기록한다. **시간별 기록은 지우지 않고 계속 쌓는다**(2026-08-30 지시).
 - **정각 환산(estAt)**: 화면의 모든 시간 단위 수치는 수집 시각과 무관하게 **정각(H:00) 값으로 비례 환산**해서
   표시한다 (사용자 강한 요구사항 — "16:40에 수집돼도 16시 데이터로"). 템플릿의 estAt()/mkSampler() 참조.
   150분 넘는 수집 공백은 보간하지 않음(null).
-- 수익: 스트림당 6.0원(유통사 지니 6.30원(7~8월 실측), 템플릿 DIST_RATE) × share — 하루 1,000회 ≈ 월 18만원. 예상 월 수익 = 이번 달 실측 누적 + 남은 날 × 최근 3일 중앙값 (2026-10-08 변경). 오늘 예상(추정) = 최근 7일의 "N시까지 소진율" 평균으로 환산.
 - **합계는 지분 반영**: 요약 카드·전체 합계 행·전체 합계 그래프는 곡별 조회수 × share 로 더한다
   (공동제작 50% 곡은 절반만). 단 **share 0(선급곡)은 스트리밍 합계에 100% 반영** — 수익에서만 빠진다.
   곡별 칸의 숫자는 유튜브 실측 그대로라, 곡별 값을 단순 합산한 것보다 전체 합계가 작다 (템플릿의 wOf()).
-- **AI 음원 대시보드(ai.html)**: 내 곡 대시보드와 같은 템플릿·같은 규칙, 데이터셋만 분리
-  (ai-songs.json → data/ai-snapshots.json). 두 대시보드의 합계는 서로 섞이지 않는다.
+- **합계·수익에서 빼는 것** (템플릿 exSumOn / adCut):
+  - `pending`, `pendingUntil` 이전 날짜, `adViews` 곡.
+  - 광고 기간 `adFrom`~`adTo` 의 날짜는 통째로 제외. **adTo 당일(= 광고 종료 다음 날)까지 제외되는 것은 의도된 동작**
+    (2026-12-07 민우님 확인) — 바꾸지 말 것.
+  - `adViewsByDay` 가 있는 날은 그 값만큼만 차감.
+  - **`hidden` 곡(현재 3곡)은 화면뿐 아니라 합계·수익에서도 빠진다 — 의도된 동작**(2026-12-07 민우님 확인). 수집은 계속된다.
+
+### 수익 계산 (dashboard.template.html 의 실제 계산)
+
+- **단가(스트림당, 템플릿 DIST_RATE)**: 지니 6.30원 · CJ 5.75원 · 쿼터 5.3원 · 다날 6.7원 · 지니(승률) 6.30원 · 그 외(기본) 6.0원.
+  단 **지니(승률)은 수익(카드·예상 수익)에서 0원으로 계산**하고 유통사별 정산표에만 참고로 보인다(NO_REVENUE_DISTS).
+- **곡의 수익 몫** = share × (1 − payout).
+- **예상 월 수익** = (이번 달 1일~어제 실측 누적 + 남은 날수 × 하루 예상치) × 단가 × 몫.
+  하루 예상치 = **최근 3일 중앙값 · 최근 7일 평균 · 이번 달 평균 중 가장 낮은 값**(보수적, 2026-10-19).
+  제외일(광고·보류)은 실측·평균 계산에서 빠진다.
+- **이번 달 실측 수익** = 이번 달 1일~어제 확정 스트리밍 × 단가 × 몫.
+- **오늘 예상(추정)** = 오늘 지금까지(00시→N시 정각) + 남은 시간 예상분.
+  남은 시간 예상분 = 그 곡의 최근 하루 평균(큰 곡 = 3일 평균 1,000회 이상이면 3일, 작은 곡은 2일; 최근 7일 중 제외일은 뺌)
+  × (1 − 이 시각까지 평소 비율) × 오늘 속도 보정. '이 시각까지 평소 비율'은 최근 7일 전체 합계 곡선을 기본으로 하고
+  곡 자신의 비율을 섞는다(작은 곡일수록 전체 곡선 쪽으로). 속도 보정은 0.33~3배로 제한.
+- **유통사별 추정 정산**: 입금월 = 서비스월 + 지연(지니·지니(승률) 2개월, CJ 4개월, 그 외 3개월). 실제 정산서가 온 달은
+  템플릿의 DIST_ACTUAL / DIST_ACTUAL_ADV / DIST_ACTUAL_PAY 에 넣은 확정액을 쓴다.
+
+### 주입 데이터 자르기 규칙 (page-data.mjs, 2026-12-07)
+
+수집 데이터 전체를 HTML 에 넣으면 페이지가 수 MB 가 된다(예전 index 3.8MB, trending·detail 각 9.5MB).
+그래서 **HTML 에 넣을 때만** 화면이 실제로 쓰는 부분만 남긴 사본을 만든다. **data/ 파일은 절대 줄이지 않는다.**
+
+- index.html (slimDashboard)
+  - snapshots: 날짜는 전부(월별·전체 기간 그래프·수익에 필요). 목록에 있는 곡의 views·likes 만.
+  - hourly: 날짜 키는 전부 남기되 값은 다음만 — ① 시간별 기록이 있는 마지막 8일과 그 하루 전부터(모든 곡: 오늘·어제 시간대
+    그래프, 오늘 현재까지/어제 동시간, 오늘 예상의 최근 7일, 오늘 12시 정산분) ② 곡별 발매일 −1일~+15일(신곡 비교 시간별)
+    ③ 광고가 있는 곡의 '광고 없던 가장 최근 날' ±1일(광고 끝난 다음 날의 비교선). 마케팅·pending 곡의 시간별 값은 안 넣는다.
+- trending.html (slimTrending): snapshots 는 최근 10일분 + 마지막 2개, chartDates 는 어제 것만,
+  hourlyViews 는 그룹(트윗엔터) 곡의 최근 3일만. 좋아요·댓글 시간별은 안 넣는다(상세 추적 탭 전용).
+- detail.html (slimDetail): likesTrack 곡만, 기간은 전부(전체 시간대 흐름·일자별 표가 전 기간을 쓴다).
+
+**템플릿을 고쳐 더 오래된 날짜나 다른 필드를 읽게 만들면 page-data.mjs 의 범위도 같이 넓혀야 한다**(안 넓히면 "—"로 나온다).
+정각 환산은 목표 시각 앞뒤 150분 안의 표본만 쓰므로, 어떤 날짜 값을 쓰려면 그날과 앞뒤 하루씩이 있어야 한다.
+2026-12-07 에 수정 전·후 페이지를 헤드리스 크롬으로 열어 화면 글자와 모든 차트 데이터가 같은지 확인했다.
 
 ## push 규칙
 
-여러 주체(Actions 봇, 주 PC, 다른 세션)가 같은 repo에 push한다. **커밋 전 반드시
+여러 주체(Actions 봇, 정각 수집 PC, 광고 조회수 수집, 다른 세션)가 같은 repo에 push한다. **커밋 전 반드시
 `git pull --rebase -X theirs`**, 실패 시 `git rebase --abort` 후 재시도. push만 하고 pull 안 하면
 non-fast-forward로 조용히 실패해 웹이 몇 시간씩 멈춘 사고가 있었다.
 
+- `git add -A` 쓰지 말고 바꾼 파일만 골라서 add 한다. 공덕 PC 작업 폴더에는 일부러 커밋하지 않은 변경
+  (case-a-p3x8v2/index.html, case-b-r7m4k1/index.html, proposal.html)이 있을 수 있다.
+  `git pull --rebase --autostash` 가 충돌하면 그 파일들이 staged 상태로 남아 다음 커밋에 딸려 들어간다(2026-12-07 실제로 한 번 발생, 즉시 되돌림).
+- 매시 58~03분(정각 수집), 05~07분(광고 조회수 반영), 11~13분에는 커밋·push 를 피한다.
+- `.github/workflows/` 아래 파일은 `workflow` 권한이 있는 인증으로만 push 할 수 있다.
+
 ## 보류/주의
 
-- **스포티파이 인기도**: 사용자가 안 쓰기로 함 — UI 컬럼과 워크플로 실행에서 제거됨.
-  fetch-spotify.mjs 만 dormant로 남아 있음 (스포티파이 정책상 앱 소유 계정에 프리미엄 필요했음).
-  재개하려면: 프리미엄 계정으로 시크릿 2개 등록 + 워크플로에 실행 추가 + 템플릿에 컬럼 복원.
+- **AI 음원 대시보드**: 2026-12-07 민우님 지시로 수집·ai.html 생성 중단. fetch.mjs 의 `// await buildAi(renderOnly, tpl);`
+  한 줄 주석만 풀면 다시 켜진다. buildAi 함수, ai-songs.json, data/ai-snapshots.json, ai.html 은 남겨 두었다. 탭(nav.mjs)에는 없다.
+- **스포티파이 인기도**: 사용자가 안 쓰기로 함 — UI·워크플로·페이지 주입에서 모두 제거됨.
+  fetch-spotify.mjs 와 data/spotify.json 만 남아 있다 (스포티파이 정책상 앱 소유 계정에 프리미엄 필요했음).
+  재개하려면: 프리미엄 계정으로 시크릿 2개 등록 + 워크플로에 실행 추가 + 템플릿에 컬럼·주입 복원.
 - **funds.html(자금 현황)**: 법인 자금 문서. 갱신은 사용자가 직접 한다 — Claude가 자금 데이터를
   임의로 재생성·게시하지 말 것.
-- 대시보드 UI 변경 시 템플릿은 이 저장소 것이 원본. (주 PC의 `music-dashboard/` 루트에 사본이 있으나 dormant)
+- 대시보드 UI 변경 시 템플릿은 이 저장소 것이 원본.
 - 사용자 선호: 일자별 매트릭스가 핵심 뷰, 시간 단위 정각 기준 표시, small multiples(곡별 자기 스케일),
   화면 배치 바꿀 땐 반드시 먼저 물어볼 것 (패널 위치에 민감).

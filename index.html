@@ -211,12 +211,9 @@ function estAt(id, dateStr, hour){
 }
 
 
-// 예상 수익 기준: 스트리밍 1회당 6.3원 (민우님 지정, 2026-09-10) — 하루 1,000회 ≈ 한 달 189,000원
-const WON_PER_1000_DAILY = 180000; // 스트림당 6.0원 (2026-09-15 민우님: 기본 단가 6.3→6.0)
-function estMonthly(dailyViews){
-  if(dailyViews == null) return null;
-  return Math.round(dailyViews / 1000 * WON_PER_1000_DAILY);
-}
+// 예상 수익 기준: 기본 단가 = 스트리밍 1회당 6.0원 (2026-09-15 민우님: 6.3→6.0) — 하루 1,000회 ≈ 한 달 180,000원.
+// 유통사별 단가는 아래 DIST_RATE (없는 유통사만 이 기본 단가를 쓴다).
+const WON_PER_1000_DAILY = 180000;
 // 유통사별 실측 보정 단가 (2026-09-15 민우님 지시) — 실제 정산서가 들어올 때마다 여기만 갱신.
 // 지니: 7월 실측 3,613,607원 / 예상 3,837,982원(6.3원 기준) → 스트림당 5.93원.
 // 2026-11-03: 쿼터 5.3원 추가. 다날은 첫 정산서 올 때까지 기본 6.0원 유지(민우님). 없는 유통사는 기본 6.0원 (CJ는 정산이 한 달 늦어 7월분이 10월말 입금 — 그때 보정 예정).
@@ -308,29 +305,6 @@ function exLabel(songs, id, dateStr){
   return "📣 광고";
 }
 
-// 인접권을 나중에 산 곡(pendingUntil)은 인수 전 조회수가 남의 것이므로 우리 누적에서 뺀다.
-// 인수일(pendingUntil) 시점의 조회수를 기준선으로 잡고, 그 뒤에 늘어난 만큼만 우리 누적으로 센다.
-// 인수일 이전 기록이 아예 없는 곡(나중에 목록에 넣은 곡)은 처음 관측한 값을 기준선으로 쓴다.
-function ownedBase(songs, snaps, id){
-  const g = songs[id] || {};
-  // 기준선 날짜 = 인수일(pendingUntil) 과 광고 종료일(adTo) 중 늦은 쪽.
-  // 광고가 아직 진행 중이면 오늘까지를 기준선으로 봐서 광고 조회수는 누적에 안 들어간다.
-  let until = g.pendingUntil || null;
-  if(g.adFrom){
-    const adCut = g.adTo || todayStr;
-    if(!until || adCut > until) until = adCut;
-  }
-  if(!until) return 0;
-  let base = null, firstSeen = null;
-  for(const s of snaps){
-    const v = s.stats[id];
-    if(!v || v.views == null) continue;
-    if(firstSeen == null) firstSeen = v.views;
-    if(s.date <= until) base = v.views;
-  }
-  return base != null ? base : (firstSeen != null ? firstSeen : 0);
-}
-
 function byDate(a,b){ return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }
 function mdShort(s){ const [,m,d] = s.split("-"); return Number(m)+"/"+Number(d); }
 
@@ -399,7 +373,7 @@ function render(){
   const isBottom = (id) => !!(songs[id] && songs[id].bottom);
   const mkIds = allIds.filter(id => songs[id].marketing);  // 마케팅 트래킹 (별도 섹션)
 
-  // 업데이트 시각 (6시간마다 갱신되는 현재값 기준)
+  // 업데이트 시각 (매시간 수집되는 현재값 기준)
   const cur = DATA.current || null;
   document.getElementById("updated").textContent =
     "마지막 수집: " + (cur?.time || latest.time || latest.date) + "  ·  추적 곡 " + ids.length + "곡"
@@ -521,8 +495,7 @@ function render(){
     // 스트리밍 합계는 지분(share) 그대로, 수익만 payout 만큼 뺀다.
     const share = Math.round((songs[id].share == null ? 1 : songs[id].share) * (1 - (songs[id].payout || 0)) * 1000) / 1000;
     return { id, title: songTitle(songs, id), url: songs[id].url, share, w: wOf(songs, id), adViews: songs[id].adViews, pending: songs[id].pending, adNow: adRunning(songs, id),
-      views: cur.views, likes: cur.likes, dViews, dViewsPrev, dLikes,
-      viewsOwned: cur.views != null ? Math.max(0, cur.views - ownedBase(songs, snaps, id)) : null };
+      views: cur.views, likes: cur.likes, dViews, dViewsPrev, dLikes };
   }).sort((a,b) => {
     // pinUntil 이 오늘 이후면 그 곡을 맨 위로 (신곡이 스밍 0이라 바닥에 깔리는 것 방지).
     // 날짜가 지나면 자동으로 원래대로 — 스밍 많은 순.
@@ -705,19 +678,6 @@ function render(){
   document.getElementById("lmPrev").onclick = () => { if(revIdx > 0){ revIdx--; renderLmRev(); } };
   document.getElementById("lmNext").onclick = () => { if(revIdx < revMonths.length - 1){ revIdx++; renderLmRev(); } };
   renderLmRev();
-
-  // "몇 분 전 수집" 실시간 갱신
-  if(cur?.time){
-    const collected = new Date(cur.time.replace(" ", "T"));
-    const tick = () => {
-      const el = document.getElementById("ago");
-      if(!el) return;
-      const m = Math.floor((Date.now() - collected.getTime()) / 60000);
-      el.textContent = m < 1 ? "방금" : m < 60 ? `${m}분 전` : `${Math.floor(m/60)}시간 ${m%60}분 전`;
-    };
-    tick();
-    setInterval(tick, 30000);
-  }
 
   // 기간 라벨
   if(prev){
@@ -1020,7 +980,6 @@ function renderDistRevenue(snaps, songs, ids){
       if(!(a && b && a.views!=null && b.views!=null)) continue;
       const dist = distOn(songs, id, day);
       const inc = Math.max(0, b.views - a.views - adCut(songs, id, day)) * distRateOf(songs, id);
-      const sh = songs[id].share == null ? 1 : songs[id].share;
       const c = ((per[dist] = per[dist] || {})[key] = per[dist][key] || { full: 0, mine: 0, pay: {} });
       c.full += inc; c.mine += inc * recvOf(songs, id); addPay(c, songs, id, inc);
     }
@@ -1038,7 +997,6 @@ function renderDistRevenue(snaps, songs, ids){
         if(!(a && a.views != null && b != null)) continue;
         const dist = distOn(songs, id, td);
         const inc = Math.max(0, b - a.views - adCut(songs, id, td)) * distRateOf(songs, id);
-        const sh = songs[id].share == null ? 1 : songs[id].share;
         const c = ((per[dist] = per[dist] || {})[key] = per[dist][key] || { full: 0, mine: 0, pay: {} });
         c.full += inc; c.mine += inc * recvOf(songs, id); addPay(c, songs, id, inc);
       }

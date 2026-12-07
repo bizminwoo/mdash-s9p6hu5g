@@ -84,7 +84,7 @@ function applyStats(db, stats) {
   db.current = { time: localTime(), stats };
   db.snapshots.sort((a, b) => (a.date < b.date ? -1 : 1));
 
-  // 시간별 스냅샷 — "어제 동시간대" 비교용 (조회수만, 최근 8일 유지)
+  // 시간별 스냅샷 — "어제 동시간대" 비교용 (조회수만. 지우지 않고 계속 쌓는다 — 아래 ★ 참고. 화면에 넣을 때만 page-data.mjs 가 필요한 날짜를 골라 넣는다)
   // 같은 시간에 여러 번 실행돼도 "그 시간의 첫 수집"만 기록 → 시간대 비교 기준이 일정하고,
   // 5분 예약이 누락되면 25분/45분 백업 실행이 그 시간 칸을 자동으로 채움
   const hh = String(new Date().getHours()).padStart(2, "0");
@@ -138,10 +138,9 @@ function loadLikesBuys() {
 
 // 대시보드 템플릿의 자리표시자 채우기 (데이터 + 상단 탭 + 제목)
 // 데이터는 전체가 아니라 '화면이 실제로 쓰는 부분만 남긴 사본'을 넣는다 (page-data.mjs, 2026-12-07 — 원본 db·data 파일은 그대로)
-function fillPage(tpl, db, sp, { nav, h1, title }) {
+function fillPage(tpl, db, { nav, h1, title }) {
   return tpl
     .replace("/*__DATA__*/ null", () => JSON.stringify(slimDashboard(db)))
-    .replace("/*__SP__*/ null", () => sp)
     .replace("<!--__NAV__-->", () => nav)
     .replace("<!--__H1__-->", () => h1)
     .replace("<!--__PAGETITLE__-->", () => title);
@@ -185,7 +184,7 @@ async function buildAi(renderOnly, tpl) {
   }
 
   db.likesBuys = loadLikesBuys();   // 화면 표시용 (data/ai-snapshots.json 에는 저장 안 됨)
-  writeTextAtomic(AI_OUTPUT, fillPage(tpl, db, "null", {
+  writeTextAtomic(AI_OUTPUT, fillPage(tpl, db, {
     nav: navHtml("ai.html"),
     h1: "🤖 AI 음원 대시보드 · 유튜브뮤직",
     title: "AI 음원 대시보드 · 유튜브뮤직",
@@ -283,15 +282,13 @@ async function main() {
   for (const [vid, s] of Object.entries(db.songs)) if (s.hidden) delete db.songs[vid];
 
   // index.html (대시보드) 생성
-  const SP_FILE = join(ROOT, "data", "spotify.json");
-  const sp = existsSync(SP_FILE) ? readFileSync(SP_FILE, "utf8") : "null";
   const tpl = readFileSync(TEMPLATE, "utf8");
   // 최근 하루 곡별 표시 전용. 기존 adViewsByDay/합산/수익 정책과 분리한다.
   const adReportFile = join(ROOT, "data", "recent-day-ad-verification.json");
   db.recentDayAdVerification = existsSync(adReportFile)
     ? JSON.parse(readFileSync(adReportFile, "utf8")) : {};
   db.likesBuys = loadLikesBuys();   // 화면 표시용 (data/snapshots.json 에는 저장 안 됨)
-  writeTextAtomic(OUTPUT, fillPage(tpl, db, sp, {
+  writeTextAtomic(OUTPUT, fillPage(tpl, db, {
     nav: navHtml("index.html"),
     h1: "🎵 내 음원 대시보드 · 유튜브뮤직",
     title: "내 음원 대시보드 · 유튜브뮤직",

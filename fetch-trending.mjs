@@ -1,5 +1,6 @@
 // 유튜브 차트 "인기 급상승 뮤직비디오"(한국) 추적 → data/trending.json 저장 + trending.html 생성
-// 차트 목록: charts.youtube.com 내부 API / 조회수: youtube.com 내부 API (yt-dlp 불필요, 전부 HTTP)
+// 차트 목록: charts.youtube.com 내부 API (2026-11-20부터 403 으로 막혀 있어 실패하면 kworb 표로 대신 받는다)
+// 조회수: YT_API_KEY 가 있으면 YouTube Data API, 없으면 youtube.com 내부 API (+ 좋아요 추적 곡만 yt-dlp 로 보충)
 import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -308,14 +309,11 @@ async function main() {
     ownIds = Object.entries(main.songs || {}).filter(([, s]) => !s.marketing).map(([id]) => id);
   } catch { /* 없어도 무방 */ }
 
-  const SP_FILE = join(ROOT, "data", "spotify.json");
-  const sp = existsSync(SP_FILE) ? readFileSync(SP_FILE, "utf8") : "null";
   const tpl = readFileSync(TEMPLATE, "utf8");
   // 페이지에는 전체 데이터가 아니라 화면이 실제로 쓰는 부분만 남긴 사본을 넣는다 (page-data.mjs, 2026-12-07 — data/trending.json 은 그대로)
   writeTextAtomic(OUTPUT,
     tpl.replace("/*__DATA__*/ null", () => JSON.stringify(slimTrending(db)))
        .replace("/*__OWN__*/ null", () => JSON.stringify(ownIds))
-       .replace("/*__SP__*/ null", () => sp)
        .replace("<!--__NAV__-->", () => navHtml("trending.html")));
 
   // 🔎 상세 추적 전용 페이지 (likesTrack 곡: 일단위 표 + 시간단위 그래프)
