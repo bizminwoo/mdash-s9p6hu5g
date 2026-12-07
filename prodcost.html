@@ -587,6 +587,8 @@
       const all = live.filter(r => r.grp === g.id);
       const shown = vis.filter(r => r.grp === g.id), isClosed = closed.has(g.id);
       if(!all.length && !shown.length) return "";
+      // 발매 예정 묶음은 발매일 순(캘린더에서 나중에 들어온 줄이 날짜 순서대로 보이게)
+      if(g.id === "예정") shown.sort((a,b) => (a.s.발매일 || "9999").localeCompare(b.s.발매일 || "9999") || a.ord - b.ord);
       const gc = all.reduce((a,r) => a + r.cost, 0), gr = all.reduce((a,r) => a + r.rec, 0);
       const nSong = all.filter(r => !r.empty).length;
       const gpl = plCell({ cost: gc, rec: gr, pl: gr - gc });
