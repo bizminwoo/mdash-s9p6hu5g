@@ -104,6 +104,18 @@
   .extag { color: #f5b83d; font-size: 10px; font-weight: 700; margin-top: 2px; }
   .chartbox { position: relative; height: 340px; }
   .note { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  /* 긴 설명 글 접기 (2026-12-07 민우님) — 기본은 접어 두고 '설명 보기'를 누르면 펼쳐진다. 펼치면 항목별로 한 줄씩. */
+  details.notefold { margin-top: 12px; }
+  details.notefold > summary { display: inline-block; cursor: pointer; list-style: none; user-select: none;
+    color: var(--muted); font-size: 13px; font-weight: 600; padding: 6px 13px;
+    border: 1px solid var(--line); border-radius: 999px; }
+  details.notefold > summary::-webkit-details-marker { display: none; }
+  details.notefold > summary::after { content: " ▾"; }
+  details.notefold[open] > summary::after { content: " ▴"; }
+  details.notefold > summary:hover { color: var(--text); }
+  details.notefold .note { font-size: 13px; line-height: 1.7; margin-top: 10px; overflow-wrap: anywhere; }
+  details.notefold .note p { margin: 0 0 9px; }
+  details.notefold .note p:last-child { margin-bottom: 0; }
   .empty { color: var(--muted); text-align: center; padding: 40px; }
 </style>
 </head>
@@ -122,17 +134,17 @@
     <h2>곡별 현황 <span class="muted" id="rangeLabel"></span></h2>
     <div class="togglerow" id="sortToggles"></div>
     <div id="tableWrap"></div>
-    <div class="note">🧮 <b>합계는 지분(share) 반영</b> — 공동제작 50% 곡은 조회수도 절반만, 33% 곡은 1/3만 합계에 들어갑니다. <b>선급 곡(지분 0)은 스트리밍 합계에 100% 반영</b>하고 수익에서만 제외합니다. 곡별 칸의 숫자는 유튜브 실제 수치 그대로라, 곡별 값을 그냥 더한 것보다 전체 합계가 작습니다.<br>📢 표시 곡 = 광고 조회 포함이라 수치가 부정확 — 개별 기록은 표시하되 <b>모든 합계에서 제외</b> (카드 전체 + 일자별 전체 합계 행 + 그래프의 전체 합계).<br>💰 <b>저번달 수익</b> = 지난달 확정 스트리밍 × 단가 × 지분, <b>선급포함/미포함</b> 두 값으로 표시합니다(선급포함 = 선급곡 수익을 100% 기준으로 더한 참고치). <b>보유 전(인수 전)·광고 기간·마케팅 트랙은 들어가지 않습니다.</b> 곡별 표의 누적 조회수는 유튜브 실제 값 그대로입니다.<br>📣 표시 곡 = <b>지금 광고 집행 중</b> — 조회수가 광고로 부풀려져 있어 그 기간 동안 <b>합계·수익에서 제외</b>합니다(곡별 수치는 그대로 표시). 광고가 끝나면 표시가 사라집니다. 광고가 일부만 섞인 기간은 <b>확인된 광고 조회수만 날짜별로 빼고</b> 합계·수익에 넣습니다.<br>⏸ <b>인접권 정리 전</b> 곡은 이 표에 없고 <b>맨 아래 "인접권 정리 전 곡" 칸</b>에 따로 모아 추적만 합니다(합계·수익 제외). 정리되면 이 표로 올라옵니다.<br>📈 오늘 예상(추정) = <b>오늘 지금까지 + 남은 시간 예상분</b>. 남은 시간은 그 곡의 <b>최근 하루 평균</b>(큰 곡 3일·작은 곡 2일)과 이 시각까지 평소 몇 %가 나오는지로 계산하고, 오늘 속도가 평소보다 빠르거나 느리면 그만큼 보정합니다. ▲▼는 어제 하루 실적 대비. <b>실측 오차(중앙값, 8/29~9/28 31일 채점): 합계는 새벽 ±11%·오전 ±8%·오후 ±6%·저녁 ±3%. 큰 곡은 새벽 ±16%·오전 ±13%·오후 ±7%·저녁 ±3%, 하루 1,000회 미만 작은 곡은 새벽 ±17%·오전 ±15%·오후 ±12%·저녁 ±7%</b> — 저녁으로 갈수록 정확해집니다.<br>💰 예상 월 수익 = 이번 달 <b>실제 누적 스트리밍</b> + 남은 날수 × <b>최근 3일 중앙값·최근 7일 평균·이번 달 평균 중 가장 낮은 값</b>(보수적 — 급등이 한 달치로 번지지 않게)으로 그 달 전체(말일까지)를 추정 × 스트림당 단가(기본 6원, 지니 6.30원 — 하루 1,000회 ≈ 월 18만원) × 지분. 발매 직후 몰렸다 빠지는 신곡도 첫 주 평균으로 부풀지 않습니다. <b>이번 달 실측 수익</b> = 이번 달 1일부터 어제까지 <b>실제 확정된 스트리밍만</b>으로 계산한 수익 (오늘 진행분 미포함 — 날이 갈수록 예상 월 수익에 다가감).<br>월초에는 며칠 안 되는 데이터로 추정하니 변동이 크고, 날짜가 지날수록 실제 수익에 가까워집니다. 공동제작 곡(50%)은 절반 반영, 선급 곡은 제외.</div>
+    <details class="notefold"><summary>설명 보기</summary><div class="note"><p>🧮 <b>합계는 지분(share) 반영</b> — 공동제작 50% 곡은 조회수도 절반만, 33% 곡은 1/3만 합계에 들어갑니다.</p><p><b>선급 곡(지분 0)은 스트리밍 합계에 100% 반영</b>하고 수익에서만 제외합니다.</p><p>곡별 칸의 숫자는 유튜브 실제 수치 그대로라, 곡별 값을 그냥 더한 것보다 전체 합계가 작습니다.</p><p>📢 표시 곡 = 광고 조회 포함이라 수치가 부정확 — 개별 기록은 표시하되 <b>모든 합계에서 제외</b> (카드 전체 + 일자별 전체 합계 행 + 그래프의 전체 합계).</p><p>💰 <b>저번달 수익</b> = 지난달 확정 스트리밍 × 단가 × 지분, <b>선급포함/미포함</b> 두 값으로 표시합니다(선급포함 = 선급곡 수익을 100% 기준으로 더한 참고치).</p><p><b>보유 전(인수 전)·광고 기간·마케팅 트랙은 들어가지 않습니다.</b> 곡별 표의 누적 조회수는 유튜브 실제 값 그대로입니다.</p><p>📣 표시 곡 = <b>지금 광고 집행 중</b> — 조회수가 광고로 부풀려져 있어 그 기간 동안 <b>합계·수익에서 제외</b>합니다(곡별 수치는 그대로 표시).</p><p>광고가 끝나면 표시가 사라집니다.</p><p>광고가 일부만 섞인 기간은 <b>확인된 광고 조회수만 날짜별로 빼고</b> 합계·수익에 넣습니다.</p><p>⏸ <b>인접권 정리 전</b> 곡은 이 표에 없고 <b>맨 아래 "인접권 정리 전 곡" 칸</b>에 따로 모아 추적만 합니다(합계·수익 제외).</p><p>정리되면 이 표로 올라옵니다.</p><p>📈 오늘 예상(추정) = <b>오늘 지금까지 + 남은 시간 예상분</b>.</p><p>남은 시간은 그 곡의 <b>최근 하루 평균</b>(큰 곡 3일·작은 곡 2일)과 이 시각까지 평소 몇 %가 나오는지로 계산하고, 오늘 속도가 평소보다 빠르거나 느리면 그만큼 보정합니다.</p><p>▲▼는 어제 하루 실적 대비.</p><p><b>실측 오차(중앙값, 8/29~9/28 31일 채점): 합계는 새벽 ±11%·오전 ±8%·오후 ±6%·저녁 ±3%.</b></p><p><b>큰 곡은 새벽 ±16%·오전 ±13%·오후 ±7%·저녁 ±3%, 하루 1,000회 미만 작은 곡은 새벽 ±17%·오전 ±15%·오후 ±12%·저녁 ±7%</b> — 저녁으로 갈수록 정확해집니다.</p><p>💰 예상 월 수익 = 이번 달 <b>실제 누적 스트리밍</b> + 남은 날수 × <b>최근 3일 중앙값·최근 7일 평균·이번 달 평균 중 가장 낮은 값</b>(보수적 — 급등이 한 달치로 번지지 않게)으로 그 달 전체(말일까지)를 추정 × 스트림당 단가(기본 6원, 지니 6.30원 — 하루 1,000회 ≈ 월 18만원) × 지분.</p><p>발매 직후 몰렸다 빠지는 신곡도 첫 주 평균으로 부풀지 않습니다.</p><p><b>이번 달 실측 수익</b> = 이번 달 1일부터 어제까지 <b>실제 확정된 스트리밍만</b>으로 계산한 수익 (오늘 진행분 미포함 — 날이 갈수록 예상 월 수익에 다가감).</p><p>월초에는 며칠 안 되는 데이터로 추정하니 변동이 크고, 날짜가 지날수록 실제 수익에 가까워집니다.</p><p>공동제작 곡(50%)은 절반 반영, 선급 곡은 제외.</p></div></details>
   </div>
   <div class="panel" id="hourlyPanel">
     <h2>⏰ 시간대별 스트리밍 <span class="muted">— 그 1시간 동안 몇 명이 들었는지 · <b style="color:var(--text)">━ 오늘</b> · ┄ 어제</span></h2>
     <div class="multigrid" id="hourlyGrid"></div>
-    <div class="note">각 점 = 직전 1시간 동안의 스트리밍 (예: "14시" 점 = 13시 정각→14시 정각 사이 유입). 실제 수집이 몇 분에 되든 <b>정각 값으로 환산</b>해 계산하므로 매일 같은 기준입니다. 실선 = 오늘, 점선 = 어제. 숫자 = 가장 최근 1시간 유입, ▲▼ = 어제 같은 시간과 비교. 수집 공백이 2시간 반을 넘는 구간은 선이 끊깁니다.</div>
+    <details class="notefold"><summary>설명 보기</summary><div class="note"><p>각 점 = 직전 1시간 동안의 스트리밍 (예: "14시" 점 = 13시 정각→14시 정각 사이 유입).</p><p>실제 수집이 몇 분에 되든 <b>정각 값으로 환산</b>해 계산하므로 매일 같은 기준입니다.</p><p>실선 = 오늘, 점선 = 어제.</p><p>숫자 = 가장 최근 1시간 유입, ▲▼ = 어제 같은 시간과 비교.</p><p>수집 공백이 2시간 반을 넘는 구간은 선이 끊깁니다.</p></div></details>
   </div>
   <div class="panel">
     <h2>🏢 유통사별 추정 정산 <span class="muted" id="distLabel"></span></h2>
     <div id="distWrap"></div>
-    <div class="note">표의 열은 <b>돈이 들어오는 달(입금월)</b>입니다. <b>지니는 서비스월 +2개월</b>(7월분 → 9월 입금), <b>CJ는 유튜브가 한 달 더 늦어 +4개월</b>(7월 유튜브분 → 11월 30일 입금), <b>쿼터·레이벡스 등 나머지는 +3개월</b>(7월분 → 10월 입금). 각 칸 아래 작은 글씨가 몇 월분인지입니다. 금액 = 그 서비스월 확정 스트리밍(광고·보류 제외 규칙 동일) <b>× 유통사별 단가 × 지분</b>으로 추정한 <b>내 몫</b>. 단가: <b>지니 6.30원</b>(7~8월 실측 보정) · 나머지 <b>6.0원</b>. 선급곡(내 몫 0)은 "선급 회수 중"으로 표시하고 트랙 기준 금액만 참고로 병기합니다. 아직 끝나지 않은 달의 몫은 <b>어제까지 확정분 + 오늘 12시가 지났으면 오늘 0~12시분</b>까지 들어 있어 날이 갈수록 늘어납니다(12시간 단위 갱신). 수집 시작(6/29) 전 달은 "수집 전"으로 표시합니다.</div>
+    <details class="notefold"><summary>설명 보기</summary><div class="note"><p>표의 열은 <b>돈이 들어오는 달(입금월)</b>입니다.</p><p><b>지니는 서비스월 +2개월</b>(7월분 → 9월 입금), <b>CJ는 유튜브가 한 달 더 늦어 +4개월</b>(7월 유튜브분 → 11월 30일 입금), <b>쿼터·레이벡스 등 나머지는 +3개월</b>(7월분 → 10월 입금).</p><p>각 칸 아래 작은 글씨가 몇 월분인지입니다.</p><p>금액 = 그 서비스월 확정 스트리밍(광고·보류 제외 규칙 동일) <b>× 유통사별 단가 × 지분</b>으로 추정한 <b>내 몫</b>.</p><p>단가: <b>지니 6.30원</b>(7~8월 실측 보정) · 나머지 <b>6.0원</b>.</p><p>선급곡(내 몫 0)은 "선급 회수 중"으로 표시하고 트랙 기준 금액만 참고로 병기합니다.</p><p>아직 끝나지 않은 달의 몫은 <b>어제까지 확정분 + 오늘 12시가 지났으면 오늘 0~12시분</b>까지 들어 있어 날이 갈수록 늘어납니다(12시간 단위 갱신).</p><p>수집 시작(6/29) 전 달은 "수집 전"으로 표시합니다.</p></div></details>
   </div>
   <div class="panel">
     <h2>📀 발매 타임라인 <span class="muted">— 최신 발매순, 언제 나온 앨범인지 한눈에</span></h2>
@@ -154,7 +166,7 @@
   <div class="panel">
     <h2>🗓️ 월별 스트리밍 <span class="muted">— 곡별 한 달 합계와 전달 대비 증감</span></h2>
     <div id="monthWrap"></div>
-    <div class="note" id="monthNote"></div>
+    <details class="notefold"><summary>설명 보기</summary><div class="note" id="monthNote"></div></details>
   </div>
   <div class="panel">
     <h2>일별 스트리밍 추세 (최근 30일) <span class="muted">— 곡마다 자기 스케일이라 변동이 그대로 보입니다</span></h2>
@@ -242,11 +254,11 @@ function relDateTag(release){
   const isNew = days <= 30;
   return `<div class="reldate${isNew ? " new" : ""}">${y.slice(2)}.${m}.${d} 발매 · ${age}${isNew ? " 🆕" : ""}</div>`;
 }
+// 금액 표기 규칙 (2026-12-07 통일): 요약 카드는 만원 단위 정수(manwon), 표 안은 원 단위·천 단위 쉼표(won / fmtWon).
+// 예전 won() 은 크기에 따라 억원·만원·원을 섞어 써서 곡별 현황 표 한 열에 단위가 뒤섞였다. 값(계산 결과)은 그대로다.
 function won(v){
   if(v == null) return null;
-  if(v >= 100000000) return (v/100000000).toFixed(1).replace(/\.0$/,"") + "억원";
-  if(v >= 10000) return Math.round(v/10000).toLocaleString("ko-KR") + "만원";
-  return v.toLocaleString("ko-KR") + "원";
+  return nf.format(Math.round(v)) + "원";
 }
 
 // Display-only overrides; accounting flags and collected titles stay unchanged.
@@ -647,10 +659,10 @@ function render(){
     ["오늘 현재까지"+(liveHour!=null ? ` (00시→${liveHour}시 기준)` : ""), (liveSum!=null ? nf.format(liveSum) : "—") + liveCmp, "회"],
     ["어제 동시간대"+(ydayHour!=null ? ` (00시→${ydayHour}시 기준)` : ""), ydaySum!=null ? nf.format(ydaySum) : "—", "회"],
     ["오늘 하루 예상 (추정)", projSum!=null ? "≈ "+nf.format(projSum) : "—", "회"],
-    ["최근 하루 스트리밍"+dayLabel, prev ? nf.format(sumDViews) + dViewsPctBadge : "—", "회"],
+    ["어제 하루 스트리밍"+dayLabel, prev ? nf.format(sumDViews) + dViewsPctBadge : "—", "회"],
     [`예상 월 수익 (${M}월, 실측 ${projDays}일, 선급포함/미포함)`,
       prev ? manwon(sumRevenueIncl)+"/"+manwon(sumRevenue) : "—", ""],
-    ["최근 하루 좋아요"+dayLabel, prev && rows.some(r=>r.dLikes!=null) ? "+"+nf.format(sumDLikes) : "—", ""],
+    ["어제 하루 좋아요"+dayLabel, prev && rows.some(r=>r.dLikes!=null) ? "+"+nf.format(sumDLikes) : "—", ""],
     [`<button id="lmPrev" style="cursor:pointer;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--muted);font-size:11px;padding:1px 6px">◀</button> <span id="lmRevLabel">저번달 수익</span> <button id="lmNext" style="cursor:pointer;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--muted);font-size:11px;padding:1px 6px">▶</button>`,
       `<span id="lmRevVal">—</span>`, ""],
     [`이번 달 총 스트리밍 (${M}월${thisMonth ? `, 1~${thisMonth.lastDay}일` : ""})`,
@@ -687,6 +699,7 @@ function render(){
   }
 
   // 표 — 정렬 기준을 버튼으로 바꿀 수 있다 (실시간/어제하루/누적)
+  // 이름 통일(2026-12-07): 마지막 두 일별 스냅샷의 차이(dViews·dLikes)는 화면 어디서나 "어제 하루 …"라고 부른다(예전엔 "최근 하루"와 섞여 있었음).
   const SORTS = [
     ["실시간 (오늘 현재까지)", "live",  (r) => liveBy[r.id] ?? -1],
     ["어제 하루 스트리밍",      "day",   (r) => r.dViews ?? -1],
@@ -720,7 +733,7 @@ function render(){
   function paintTable(){
   tw.innerHTML =
     `<table><thead><tr>
-      <th>곡</th><th>오늘 현재까지</th><th>어제 동시간</th><th>오늘 예상(추정)</th><th>최근 하루 스트리밍</th><th>예상 월 수익</th><th>이번 달 실측 수익</th><th>최근 하루 좋아요</th><th>누적 조회수</th><th>누적 좋아요</th>
+      <th>곡</th><th>오늘 현재까지</th><th>어제 동시간</th><th>오늘 예상(추정)</th><th>어제 하루 스트리밍</th><th>예상 월 수익</th><th>이번 달 실측 수익</th><th>어제 하루 좋아요</th><th>누적 조회수</th><th>누적 좋아요</th>
     </tr></thead><tbody>` +
     sortedRows().map(r => `<tr>
       <td class="song"><a href="${r.url}" target="_blank">${escapeHtml(r.title)}</a>${songs[r.id].dist ? ` <span class="disttag">${escapeHtml(songs[r.id].dist)}</span>` : ""}${r.adViews && !hiddenAdBadgeIds.has(r.id) ? " <span class='muted' title='광고 조회 포함 — 합계·예상에서 제외'>📢</span>" : ""}${r.adNow && !hiddenAdBadgeIds.has(r.id) ? " <span class='muted' title='광고 집행 중 — 그 기간 합계·수익에서 제외'>📣</span>" : ""}${r.pending ? " <span class='muted' title='인접권 정리 전 — 추적만, 합계·수익에서 제외'>⏸</span>" : ""}${relDateTag(songs[r.id].release)}</td>
@@ -1184,12 +1197,16 @@ function renderMonthly(snaps, songs, ids){
 
   const first = months[0];
   const firstDays = daysIn[first].size, firstFull = inMonth(first);
-  note.innerHTML =
-    `각 칸 = 그 달의 <b>하루 스트리밍을 전부 더한 값</b>입니다. 📢 광고 조회 곡은 수치가 광고라 이 표에서 <b>아예 제외</b>합니다.` +
-    (partial ? ` <b>${label(cur)}은 아직 진행 중</b>이라 1일~${lastDay}일까지만 들어 있습니다.` : "") +
-    (prev ? ` 그래서 증감은 <b>${label(prev)}의 같은 기간(1~${lastDay}일)</b>과 비교한 값입니다 — 달 전체끼리 비교한 게 아닙니다.` : "") +
-    (firstDays < firstFull ? ` ${label(first)}은 수집을 ${firstDays}일치밖에 못 해서 다른 달과 그대로 비교하면 안 됩니다.` : "") +
-    ` 전체 합계 행만 지분이 반영되고 📢·⏸ 곡은 빠집니다. 곡별 칸은 유튜브 실제 수치 그대로입니다.`;
+  // 접힌 설명(펼치면 항목별 한 줄씩) — 글 내용은 예전과 같다
+  note.innerHTML = [
+    `각 칸 = 그 달의 <b>하루 스트리밍을 전부 더한 값</b>입니다.`,
+    `📢 광고 조회 곡은 수치가 광고라 이 표에서 <b>아예 제외</b>합니다.`,
+    (partial ? `<b>${label(cur)}은 아직 진행 중</b>이라 1일~${lastDay}일까지만 들어 있습니다.` : ""),
+    (prev ? `그래서 증감은 <b>${label(prev)}의 같은 기간(1~${lastDay}일)</b>과 비교한 값입니다 — 달 전체끼리 비교한 게 아닙니다.` : ""),
+    (firstDays < firstFull ? `${label(first)}은 수집을 ${firstDays}일치밖에 못 해서 다른 달과 그대로 비교하면 안 됩니다.` : ""),
+    `전체 합계 행만 지분이 반영되고 📢·⏸ 곡은 빠집니다.`,
+    `곡별 칸은 유튜브 실제 수치 그대로입니다.`,
+  ].filter(Boolean).map(x => `<p>${x}</p>`).join("");
 }
 
 
