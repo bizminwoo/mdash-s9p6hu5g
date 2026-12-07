@@ -1,11 +1,12 @@
 // 매시간 실행 → 각 곡의 총 조회수/좋아요를 수집해 저장하고 index.html(대시보드) 갱신 (ai.html 은 2026-12-07 중단)
 // 조회수 수집: YT_API_KEY 환경변수가 있으면 YouTube 공식 Data API(배치), 없으면 yt-dlp(로컬 PC 폴백)
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { navHtml } from "./nav.mjs";
 import { slimDashboard } from "./page-data.mjs";
+import { readJsonStrict, writeJsonAtomic, writeTextAtomic } from "./safe-io.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = join(ROOT, "data", "snapshots.json");
@@ -104,9 +105,11 @@ function applyStats(db, stats) {
 // 좋아요 구매 이력 { 영상id: ["YYYY-MM-DD", ...] } 을 읽고, 구매봇 장부가 있으면 새 기록을 합친다.
 // GitHub Actions 처럼 장부가 없는 환경에서는 저장소 파일만 읽고 끝낸다.
 function loadLikesBuys() {
-  let buys = {};
+  let buys = {}, buysBroken = false;
   if (existsSync(BUYS_FILE)) {
-    try { buys = JSON.parse(readFileSync(BUYS_FILE, "utf8")) || {}; } catch { buys = {}; }
+    // 파일이 깨져 있으면 이번 회차는 구매 표시 없이 그리기만 하고, 파일은 덮어쓰지 않는다 (2026-12-07)
+    try { buys = JSON.parse(readFileSync(BUYS_FILE, "utf8")) || {}; }
+    catch (e) { buys = {}; buysBroken = true; console.log(`  ⚠ likes-purchases.json 이 깨져 있음 — 덮어쓰지 않고 건너뜀: ${e.message}`); }
   }
   // 항목 형식: { at: "좋아요가 다 들어온 완료일", from: "주문 접수일(다르면)" }
   // 예전 형식(문자열)도 그대로 읽는다.
@@ -125,9 +128,9 @@ function loadLikesBuys() {
       }
     } catch { /* 장부가 깨져 있어도 대시보드 생성은 계속 */ }
   }
-  if (added) {
+  if (added && !buysBroken) {
     for (const k of Object.keys(buys)) buys[k].sort((a, b) => (a.at < b.at ? -1 : 1));
-    writeFileSync(BUYS_FILE, JSON.stringify(buys, null, 1), "utf8");
+    writeJsonAtomic(BUYS_FILE, buys, 1);
     console.log(`  💛 좋아요 구매 이력 ${added}건 새로 반영`);
   }
   return buys;
@@ -154,7 +157,7 @@ async function buildAi(renderOnly, tpl) {
     : [];
 
   let db = { songs: {}, snapshots: [] };
-  if (existsSync(AI_DATA_FILE)) db = JSON.parse(readFileSync(AI_DATA_FILE, "utf8"));
+  db = readJsonStrict(AI_DATA_FILE, db);
 
   for (const { url, title, share, adViews, pending } of songs) {
     const vid = vidOf(url);
@@ -178,15 +181,15 @@ async function buildAi(renderOnly, tpl) {
     const missing = ids.filter((id) => !stats[id]);
     if (missing.length) console.log(`  ⚠ 수집 실패: ${missing.join(", ")}`);
     applyStats(db, stats);
-    writeFileSync(AI_DATA_FILE, JSON.stringify(db, null, 2), "utf8");
+    writeJsonAtomic(AI_DATA_FILE, db);
   }
 
   db.likesBuys = loadLikesBuys();   // 화면 표시용 (data/ai-snapshots.json 에는 저장 안 됨)
-  writeFileSync(AI_OUTPUT, fillPage(tpl, db, "null", {
+  writeTextAtomic(AI_OUTPUT, fillPage(tpl, db, "null", {
     nav: navHtml("ai.html"),
     h1: "🤖 AI 음원 대시보드 · 유튜브뮤직",
     title: "AI 음원 대시보드 · 유튜브뮤직",
-  }), "utf8");
+  }));
 }
 
 async function main() {
@@ -205,7 +208,8 @@ async function main() {
   }
 
   let db = { songs: {}, snapshots: [] };
-  if (existsSync(DATA_FILE)) db = JSON.parse(readFileSync(DATA_FILE, "utf8"));
+  // 깨진 파일이면 여기서 오류로 끝난다 (빈 데이터로 시작해 기록을 덮어쓰지 않게, 2026-12-07)
+  db = readJsonStrict(DATA_FILE, db);
 
   // songs.json 의 제목/수익비율(share)/광고플래그(adViews)/보류플래그(pending)/광고기간(adFrom·adTo)을 항상 반영
   for (const { url, title, share, adViews, pending, pendingUntil, pinUntil, release, adFrom, adTo, adViewsByDay, adVerificationPending, dist, distBefore, bottom, adShade, payout, recv, payee, adTrueviewByDay, adImprByDay, hidden } of songs) {
@@ -272,7 +276,8 @@ async function main() {
     if (missing.length) console.log(`  ⚠ 수집 실패: ${missing.join(", ")}`);
 
     applyStats(db, stats);
-    writeFileSync(DATA_FILE, JSON.stringify(db, null, 2), "utf8");
+    // 임시 파일에 쓴 뒤 이름 바꾸기 — 쓰는 중 꺼져도 snapshots.json 이 안 깨진다 (safe-io.mjs)
+    writeJsonAtomic(DATA_FILE, db);
   }
   // 화면에는 hidden 트랙을 빼고 그린다 (데이터 파일엔 그대로 남음)
   for (const [vid, s] of Object.entries(db.songs)) if (s.hidden) delete db.songs[vid];
@@ -286,11 +291,11 @@ async function main() {
   db.recentDayAdVerification = existsSync(adReportFile)
     ? JSON.parse(readFileSync(adReportFile, "utf8")) : {};
   db.likesBuys = loadLikesBuys();   // 화면 표시용 (data/snapshots.json 에는 저장 안 됨)
-  writeFileSync(OUTPUT, fillPage(tpl, db, sp, {
+  writeTextAtomic(OUTPUT, fillPage(tpl, db, sp, {
     nav: navHtml("index.html"),
     h1: "🎵 내 음원 대시보드 · 유튜브뮤직",
     title: "내 음원 대시보드 · 유튜브뮤직",
-  }), "utf8");
+  }));
 
   // ai.html (AI 음원 대시보드) 수집·생성은 2026-12-07 민우님 지시로 중단 — 다시 켜려면 아래 한 줄의 주석만 풀면 된다.
   // (buildAi 함수, ai-songs.json, data/ai-snapshots.json, 기존 ai.html 파일은 그대로 남겨 둠)

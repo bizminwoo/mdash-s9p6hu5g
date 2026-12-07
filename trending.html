@@ -145,6 +145,24 @@ const hasYesterday = (DB.chartDates?.[ydate] || []).length > 0;
 
 document.getElementById("updated").innerHTML =
   "업데이트: " + (DB.current?.time || "-") + " · 추적 " + Object.keys(DB.videos || {}).length + "곡";
+// 차트 갱신 표시 (2026-12-07) — 인기 급상승 차트를 마지막으로 실제로 받아 온 시각과 경로.
+// 곡 조회수 수집("업데이트" 시각)과 차트 수집은 따로라서, 차트만 막혀도 위 시각은 계속 새로워진다 → 차트는 따로 보여 준다.
+// 3시간 넘게 갱신이 없으면 ⚠ 로 눈에 띄게 표시한다. (chartFetchedAt 이 없던 예전 데이터는 chartCurrent.time 으로 대신한다)
+(function(){
+  const at = DB.chartFetchedAt || DB.chartCurrent?.time || null;
+  const SRC = { youtube: "유튜브 차트", kworb: "kworb 대체 경로" };
+  const src = DB.chartSource ? (SRC[DB.chartSource] || DB.chartSource) : "경로 기록 전";
+  let html;
+  if(!at) html = '<span style="color:#ffb454;font-weight:700">⚠ 차트 갱신 기록 없음</span>';
+  else {
+    const ageH = (Date.now() - new Date(at.replace(" ", "T") + ":00+09:00").getTime()) / 3600000;
+    const txt = "차트 갱신: " + at.slice(5, 10).replace("-", "/") + " " + at.slice(11) + " (" + src + ")";
+    html = ageH > 3
+      ? '<span style="color:#ffb454;font-weight:700" title="차트 수집이 3시간 넘게 실패하고 있습니다. 아래 순위는 그때 것입니다.">⚠ ' + txt + " — " + Math.floor(ageH) + "시간째 갱신 안 됨</span>"
+      : txt;
+  }
+  document.getElementById("updated").innerHTML += " · " + html;
+})();
 
 function headRow(withRank) {
   return "<tr>" + (withRank ? '<th class="rank">순위</th>' : "") + '<th class="song">곡</th>' +

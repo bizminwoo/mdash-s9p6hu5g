@@ -1,11 +1,12 @@
 // 유튜브 차트 "인기 급상승 뮤직비디오"(한국) 추적 → data/trending.json 저장 + trending.html 생성
 // 차트 목록: charts.youtube.com 내부 API / 조회수: youtube.com 내부 API (yt-dlp 불필요, 전부 HTTP)
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { navHtml } from "./nav.mjs";
 import { slimTrending, slimDetail } from "./page-data.mjs";
+import { readJsonStrict, writeJsonAtomic, writeTextAtomic } from "./safe-io.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = join(ROOT, "data", "trending.json");
@@ -163,7 +164,8 @@ async function main() {
   const renderOnly = process.argv.includes("--render");
 
   let db = { videos: {}, snapshots: [], chartDates: {}, chartCurrent: null };
-  if (existsSync(DATA_FILE)) db = JSON.parse(readFileSync(DATA_FILE, "utf8"));
+  // 깨진 파일이면 여기서 오류로 끝난다 (빈 데이터로 시작해 기록을 덮어쓰지 않게, 2026-12-07)
+  db = readJsonStrict(DATA_FILE, db);
 
   // 경쟁사·관심 곡 수동 추적: competitors.json 에 링크 추가 (줄을 지우면 다음 수집 때 목록에서 제거)
   const COMP_FILE = join(ROOT, "competitors.json");
@@ -180,14 +182,14 @@ async function main() {
     console.log(`[${localTime()}] 인기 급상승 차트 수집 시작...`);
     // 차트 API가 429(요청 과다) 등으로 막혀도 경쟁사·레이벡스 곡 수집은 계속한다 (2026-10-06:
     // 06시 이후 차트 429로 스크립트 전체가 죽어 trending.json·레이벡스 공유 시트가 13시간 멈춘 사고).
-    let chart = [];
+    let chart = [], chartSource = null;   // chartSource: 이번 회차에 차트를 실제로 받아 온 경로 ("youtube" = 원래 차트 API, "kworb" = 대체 경로)
     for (let attempt = 1; attempt <= 3; attempt++) {
-      try { chart = await fetchChart(); console.log(`  ✓ 차트 ${chart.length}곡`); break; }
+      try { chart = await fetchChart(); chartSource = "youtube"; console.log(`  ✓ 차트 ${chart.length}곡`); break; }
       catch (e) {
         console.log(`  ⚠️ 차트 수집 실패(${attempt}/3): ${e.message}`);
         if (attempt < 3) await new Promise((r) => setTimeout(r, 15000 * attempt));
         else {
-          try { chart = await fetchChartKworb(); console.log(`  ✓ 대신 kworb 음악 차트 ${chart.length}곡`); }
+          try { chart = await fetchChartKworb(); chartSource = "kworb"; console.log(`  ✓ 대신 kworb 음악 차트 ${chart.length}곡`); }
           catch (e2) { console.log(`  ⚠️ kworb 도 실패: ${e2.message} → 차트는 이번 회차 건너뜀(이전 차트 유지), 경쟁사 곡 수집은 계속`); }
         }
       }
@@ -232,6 +234,10 @@ async function main() {
     if (chart.length) {
       if (!db.chartDates[today]) db.chartDates[today] = chart.map((c) => ({ id: c.id, pos: c.pos }));
       db.chartCurrent = { time: localTime(), entries: chart.map((c) => ({ id: c.id, pos: c.pos })) };
+      // 차트를 마지막으로 실제로 얻은 시각과 경로 (2026-12-07) — 차트 수집이 실패한 회차에는 안 바뀌므로,
+      // 화면의 "차트 갱신" 표시가 오래됐으면 차트가 멈춘 것이다 (곡 조회수 수집은 차트와 별개로 계속된다).
+      db.chartFetchedAt = localTime();
+      db.chartSource = chartSource;
     }
 
     // 조회수 수집: 현재 차트 + 차트아웃 추적 곡 + 경쟁사 곡 전부
@@ -291,7 +297,8 @@ async function main() {
     const snapCutoff = localDate(new Date(Date.now() - SNAP_DAYS * 86400000));
     for (const d of Object.keys(db.chartDates)) if (d < snapCutoff) delete db.chartDates[d];
 
-    writeFileSync(DATA_FILE, JSON.stringify(db, null, 2), "utf8");
+    // 임시 파일에 쓴 뒤 이름 바꾸기 — 쓰는 중 꺼져도 trending.json 이 안 깨진다 (safe-io.mjs)
+    writeJsonAtomic(DATA_FILE, db);
   }
 
   // 내 곡 표시용: snapshots.json 의 등록곡(마케팅 트랙 제외) ID 목록
@@ -305,20 +312,20 @@ async function main() {
   const sp = existsSync(SP_FILE) ? readFileSync(SP_FILE, "utf8") : "null";
   const tpl = readFileSync(TEMPLATE, "utf8");
   // 페이지에는 전체 데이터가 아니라 화면이 실제로 쓰는 부분만 남긴 사본을 넣는다 (page-data.mjs, 2026-12-07 — data/trending.json 은 그대로)
-  writeFileSync(OUTPUT,
+  writeTextAtomic(OUTPUT,
     tpl.replace("/*__DATA__*/ null", () => JSON.stringify(slimTrending(db)))
        .replace("/*__OWN__*/ null", () => JSON.stringify(ownIds))
        .replace("/*__SP__*/ null", () => sp)
-       .replace("<!--__NAV__-->", () => navHtml("trending.html")), "utf8");
+       .replace("<!--__NAV__-->", () => navHtml("trending.html")));
 
   // 🔎 상세 추적 전용 페이지 (likesTrack 곡: 일단위 표 + 시간단위 그래프)
   const DETAIL_TPL = join(ROOT, "detail.template.html");
   if (existsSync(DETAIL_TPL)) {
     const dtpl = readFileSync(DETAIL_TPL, "utf8");
-    writeFileSync(join(ROOT, "detail.html"),
+    writeTextAtomic(join(ROOT, "detail.html"),
       dtpl.replace("/*__DATA__*/ null", () => JSON.stringify(slimDetail(db)))
           .replace("/*__OWN__*/ null", () => JSON.stringify(ownIds))
-          .replace("<!--__NAV__-->", () => navHtml("detail.html")), "utf8");
+          .replace("<!--__NAV__-->", () => navHtml("detail.html")));
   }
 
   console.log(`[완료] 저장: data/trending.json, 페이지: trending.html, detail.html`);
