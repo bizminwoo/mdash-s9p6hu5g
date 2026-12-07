@@ -1,4 +1,4 @@
-// 매시간 실행 → 각 곡의 총 조회수/좋아요를 수집해 저장하고 index.html(대시보드) + ai.html 갱신
+// 매시간 실행 → 각 곡의 총 조회수/좋아요를 수집해 저장하고 index.html(대시보드) 갱신 (ai.html 은 2026-12-07 중단)
 // 조회수 수집: YT_API_KEY 환경변수가 있으면 YouTube 공식 Data API(배치), 없으면 yt-dlp(로컬 PC 폴백)
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -290,12 +290,13 @@ async function main() {
     title: "내 음원 대시보드 · 유튜브뮤직",
   }), "utf8");
 
-  // ai.html (AI 음원 대시보드) 생성 — 같은 템플릿, 분리된 데이터
-  await buildAi(renderOnly, tpl);
+  // ai.html (AI 음원 대시보드) 수집·생성은 2026-12-07 민우님 지시로 중단 — 다시 켜려면 아래 한 줄의 주석만 풀면 된다.
+  // (buildAi 함수, ai-songs.json, data/ai-snapshots.json, 기존 ai.html 파일은 그대로 남겨 둠)
+  // await buildAi(renderOnly, tpl);
 
   // 마케팅 BEP 페이지는 2026-09-10 민우님 지시로 삭제됨 (experiments.json 데이터는 보존)
 
-  console.log(`[완료] 저장: data/snapshots.json + data/ai-snapshots.json,  페이지: index.html + ai.html`);
+  console.log(`[완료] 저장: data/snapshots.json,  페이지: index.html`);
 }
 
 await main();
