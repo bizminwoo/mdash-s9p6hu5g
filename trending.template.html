@@ -27,8 +27,6 @@
   #subtabs button.on { color: var(--text); background: var(--panel2); border-color: #3a4150; }
   body[data-view="chart"] .comp-view { display: none !important; }
   body[data-view="comp"] .chart-view { display: none !important; }
-  /* 상세 추적은 별도 탭(detail.html)으로 이동 — 이 페이지에선 숨김 */
-  #likesPanel { display: none !important; }
   .sub { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
   .sub a { color: var(--muted); }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 22px; }
@@ -102,11 +100,6 @@
     <h2>🏢 트윗엔터테인먼트 <span class="muted">— 시간당 스트리밍 · 어제 동시간 대비 · 좋아요(데일리)</span></h2>
     <div id="twtWrap"></div>
     <div class="note"><b style="color:#ff5b8a">🛒 구매</b> · <b style="color:#3d9bff">🔗 공유</b> — 색칠된 칸 = 그날 마케팅한 날(왼쪽 색 테두리 = 시작점). 칸에 마우스 올리면 상세(수량 등). 바로 오른쪽 칸들로 그 뒤 스밍 증감(효과)을 본다.<br>"오늘" = 00시 이후 현재까지 스트리밍, % = 어제 같은 시각(정각 환산) 대비. "시간당" = 오늘 시간별 유입 미니 그래프 — 등록 시점부터 쌓여서 하루 뒤부터 온전히 보입니다. 좋아요는 일 단위(오늘 증가 / 어제 하루 증가).</div>
-  </div>
-  <div class="panel comp-view" id="likesPanel" style="display:none">
-    <h2>🔎 시간 단위 상세 추적 <span class="muted">— 스트리밍·좋아요, 1시간마다 · <b style="color:var(--text)">━ 오늘</b> · ┄ 어제</span></h2>
-    <div id="likesGrid"></div>
-    <div class="note">각 점 = 직전 1시간 동안의 증가량 (수집이 몇 분에 되든 정각 값으로 환산). 큰 숫자 = 오늘 00시 이후 증가(첫날은 발매 후 증가), 옆 = 총계. competitors.json 에서 해당 곡에 <code>"likesTrack": true</code> 를 붙이면 이 상세 추적에 추가됩니다. (<code>"likes": true</code> 만 붙이면 상세추적 없이 일 단위 좋아요만 쌓입니다.)</div>
   </div>
   <div class="panel comp-view" id="testPanel" style="display:none">
     <h2>-레이벡스 음원-</h2>
@@ -346,76 +339,7 @@ const TWT_EVENTS = {"j5cWxhNLFfI": [{"d": "2026-08-04", "n": "구매 5000"}, {"d
   }
 })();
 
-(function renderDetail(){
-  const tracked = Object.keys(DB.videos || {}).filter((id) => DB.videos[id].likesTrack)
-    .sort((a, b) => (DB.videos[a].order ?? 99) - (DB.videos[b].order ?? 99));
-  if(!tracked.length || typeof Chart === "undefined") return;
-  document.getElementById("likesPanel").style.display = "";
-  const grid = document.getElementById("likesGrid");
-  grid.innerHTML = "";
-  const gray = "#8b93a3";
-  const METRICS = [
-    { label: "스트리밍", key: "views", color: "#3987e5", s: mkSampler(DB.hourlyViews, DB.hourlyViewsMin), H: DB.hourlyViews },
-    { label: "좋아요",   key: "likes", color: "#ff8fab", s: mkSampler(DB.hourlyLikes, DB.hourlyLikesMin), H: DB.hourlyLikes },
-  ];
-  const labels = Array.from({length:24}, (_,h) => h + "시");
-  let drew = false;
-  for(const id of tracked){
-    const v = DB.videos[id];
-    const row = document.createElement("div");
-    row.className = "songrow";
-    row.innerHTML = `<div class="srhead">${(v.title||id)}<span class="muted2">${v.artist ? v.artist : ""}</span></div>
-      <div class="srgrid"></div>`;
-    grid.appendChild(row);
-    const srgrid = row.querySelector(".srgrid");
-    for(const m of METRICS){
-      const days = Object.keys(m.H || {}).sort();
-      if(!days.length) continue;
-      drew = true;
-      const dToday = days[days.length - 1];
-      const dPrev = days.length > 1 ? days[days.length - 2] : null;
-      const dYday = dPrev && (new Date(dToday) - new Date(dPrev) === 86400000) ? dPrev : null;
-      // 스트리밍은 음수 불가 → 0으로 클램프 (수집 소스 간 미세 오차 잡음 방지). 좋아요는 취소가 실제로 있어 그대로 둠.
-      const seriesOf = (d) => !d ? labels.map(()=>null) : labels.map((_, h) => {
-        const a = m.s.at(id, d, h - 1), b = m.s.at(id, d, h);
-        if(a == null || b == null) return null;
-        return m.key === "views" ? Math.max(0, b - a) : b - a;
-      });
-      const tSeries = seriesOf(dToday), ySeries = seriesOf(dYday);
-      const all = m.s.samples(id);
-      // 총계·오늘 증가는 "가장 최신 수집값" 기준 (시간 칸은 정각 고정이지만 헤더 숫자는 최신으로)
-      const total = DB.current?.stats?.[id]?.[m.key] ?? (all.length ? all[all.length-1].v : null);
-      // 오늘 증가: 00시 정각 환산 기준, 없으면(발매 첫날 등) 오늘 첫 샘플 기준
-      const todayFirst = all.find(p => p.t >= new Date(dToday + "T00:00:00").getTime()/60000);
-      const base0 = m.s.at(id, dToday, 0) ?? todayFirst?.v;
-      const gain = (total != null && base0 != null) ? total - base0 : null;
-      const el = document.createElement("div");
-      el.className = "facet";
-      el.innerHTML = `<div class="fhead"><span class="ftitle" style="border-left:3px solid ${m.color};padding-left:8px">${m.label}</span></div>
-        <div class="fbig">${gain != null ? "+" + gain.toLocaleString("ko-KR") : "—"}<span class="sub2">오늘${total != null ? " · 총 " + total.toLocaleString("ko-KR") : ""}</span></div>
-        <div class="fchart"><canvas></canvas></div>`;
-      srgrid.appendChild(el);
-      const pts = tSeries.filter(x => x != null).length;
-      new Chart(el.querySelector("canvas"), {
-        type: "line",
-        data: { labels, datasets: [
-          { label: "오늘", data: tSeries, borderColor: m.color, backgroundColor: m.color + "2e",
-            fill: true, tension: 0.25, spanGaps: true, borderWidth: 2, pointRadius: pts < 2 ? 3 : 0, pointHitRadius: 8 },
-          { label: "어제", data: ySeries, borderColor: gray, borderDash: [5,4],
-            fill: false, tension: 0.25, spanGaps: true, borderWidth: 1.5, pointRadius: 0, pointHitRadius: 8 },
-        ] },
-        options: { responsive: true, maintainAspectRatio: false,
-          interaction: { mode: "index", intersect: false },
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: gray, maxTicksLimit: 7, font: { size: 10 } }, grid: { display: false } },
-            y: { beginAtZero: true, ticks: { color: gray, maxTicksLimit: 3, font: { size: 10 } }, grid: { color: "#232833" } }
-          } }
-      });
-    }
-  }
-  if(!drew) grid.innerHTML = '<div class="empty">다음 수집부터 데이터가 쌓입니다 — 몇 시간 뒤에 그래프가 나타나요.</div>';
-})();
+// (시간 단위 상세 추적 그래프는 상세 추적 탭(detail.html)으로 옮겨져, 여기 있던 숨김 패널용 코드는 2026-12-07 삭제)
 
 // 차트 아웃 후 추적 중 (경쟁사 곡은 위 표에 있으므로 제외)
 const dropped = Object.keys(DB.videos || {}).filter((id) => !onChart.has(id) && !DB.videos[id].watch)

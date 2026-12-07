@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { navHtml } from "./nav.mjs";
+import { slimTrending, slimDetail } from "./page-data.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = join(ROOT, "data", "trending.json");
@@ -303,8 +304,9 @@ async function main() {
   const SP_FILE = join(ROOT, "data", "spotify.json");
   const sp = existsSync(SP_FILE) ? readFileSync(SP_FILE, "utf8") : "null";
   const tpl = readFileSync(TEMPLATE, "utf8");
+  // 페이지에는 전체 데이터가 아니라 화면이 실제로 쓰는 부분만 남긴 사본을 넣는다 (page-data.mjs, 2026-12-07 — data/trending.json 은 그대로)
   writeFileSync(OUTPUT,
-    tpl.replace("/*__DATA__*/ null", () => JSON.stringify(db))
+    tpl.replace("/*__DATA__*/ null", () => JSON.stringify(slimTrending(db)))
        .replace("/*__OWN__*/ null", () => JSON.stringify(ownIds))
        .replace("/*__SP__*/ null", () => sp)
        .replace("<!--__NAV__-->", () => navHtml("trending.html")), "utf8");
@@ -314,7 +316,7 @@ async function main() {
   if (existsSync(DETAIL_TPL)) {
     const dtpl = readFileSync(DETAIL_TPL, "utf8");
     writeFileSync(join(ROOT, "detail.html"),
-      dtpl.replace("/*__DATA__*/ null", () => JSON.stringify(db))
+      dtpl.replace("/*__DATA__*/ null", () => JSON.stringify(slimDetail(db)))
           .replace("/*__OWN__*/ null", () => JSON.stringify(ownIds))
           .replace("<!--__NAV__-->", () => navHtml("detail.html")), "utf8");
   }

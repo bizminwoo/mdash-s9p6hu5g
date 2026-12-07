@@ -198,11 +198,11 @@ function hourlySamples(id){
 // dateStr 의 hour시 00분 정각 값 (hour 는 음수/24 이상도 허용 — 전날/다음날로 이어짐)
 function estAt(id, dateStr, hour){
   const target = new Date(dateStr + "T00:00:00").getTime()/60000 + hour*60;
-  let lo = null, hi = null;
-  for(const p of hourlySamples(id)){
-    if(p.t <= target) lo = p;
-    else { hi = p; break; }
-  }
+  // 표본은 시간순 → 이진 탐색으로 "target 이하인 마지막 표본(lo)"과 그 다음 표본(hi)을 찾는다 (결과는 앞에서부터 훑던 예전 방식과 같음)
+  const S = hourlySamples(id);
+  let a = 0, b = S.length;
+  while(a < b){ const m = (a + b) >> 1; if(S[m].t <= target) a = m + 1; else b = m; }
+  const lo = a > 0 ? S[a-1] : null, hi = a < S.length ? S[a] : null;
   if(lo && lo.t === target) return lo.v;
   // 두 수집 간격이 2.5시간 이내일 때만 보간 (절전 공백 등 긴 구멍은 환산하지 않음)
   if(lo && hi && hi.t - lo.t <= 150)

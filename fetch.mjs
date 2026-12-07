@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { navHtml } from "./nav.mjs";
+import { slimDashboard } from "./page-data.mjs";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const DATA_FILE = join(ROOT, "data", "snapshots.json");
@@ -133,9 +134,10 @@ function loadLikesBuys() {
 }
 
 // 대시보드 템플릿의 자리표시자 채우기 (데이터 + 상단 탭 + 제목)
+// 데이터는 전체가 아니라 '화면이 실제로 쓰는 부분만 남긴 사본'을 넣는다 (page-data.mjs, 2026-12-07 — 원본 db·data 파일은 그대로)
 function fillPage(tpl, db, sp, { nav, h1, title }) {
   return tpl
-    .replace("/*__DATA__*/ null", () => JSON.stringify(db))
+    .replace("/*__DATA__*/ null", () => JSON.stringify(slimDashboard(db)))
     .replace("/*__SP__*/ null", () => sp)
     .replace("<!--__NAV__-->", () => nav)
     .replace("<!--__H1__-->", () => h1)
