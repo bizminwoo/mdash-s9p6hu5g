@@ -3,12 +3,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>음원 제작비 현황</title>
-<!-- 데이터: data/prodcost.json (구글시트 '음원정산' 탭 구조 그대로 — 곡 한 줄 × 서비스월 칸).
-     songs[]: 곡·아티스트·유통사·수수료·지분·발매일·앨범·순서·예정·선급·costs[{항목,금액}]·monthly{"YYYY-MM"(서비스월): 내 몫 금액}
+<!-- 데이터: data/prodcost.json (곡 한 줄 × 서비스월 칸).
+     songs[]: 곡·아티스트·유통사·수수료·지분·발매일·앨범·순서·구분·정산시작·미정산·정산추적안함·예정·선급·costs[{항목,금액}]·monthly{"YYYY-MM"(서비스월): 내 몫 금액}
      정산이 들어오면 해당 곡 monthly 에 서비스월 키로 금액만 추가하면 표·합계·손익이 자동 반영된다.
-     새 곡은 songs 에 한 줄 추가(순서 = 마지막+1). 입금월 = 서비스월 + settleLag[유통사](지니 2, CJ 4, 쿼터·다날(25일, 주말·공휴일이면 다음 영업일)·레이벡스·기타 3)개월.
+     새 곡은 songs 에 한 줄 추가(순서 = 마지막+1, 구분도 같이). 입금월 = 서비스월 + settleLag[유통사](지니 2, CJ 4, 쿼터·다날(25일, 주말·공휴일이면 다음 영업일)·레이벡스·기타 3)개월.
      monthly 키 = 각 유통사 사이트의 서비스월: 지니 '서비스월', CJ = 실제 들은 달(= CJ '서비스월표기' − 1 = CJ 정산월 − 3, 대시보드와 같음), 쿼터 '국내 판매월'(= 쿼터 정산월 − 2).
-     (대시보드 DIST_ACTUAL 의 CJ·쿼터 키는 정산월 − 3 이라 이 표보다 한 달 앞 — 같은 금액이 한 달 다른 키에 있음) -->
+     (대시보드 DIST_ACTUAL 의 CJ·쿼터 키는 정산월 − 3 이라 이 표보다 한 달 앞 — 같은 금액이 한 달 다른 키에 있음)
+
+     화면 구조 (2026-12-07 정리):
+     - 구분: "제작"(① 직접 제작한 곡) / "인접권·마케팅"(② 인접권을 샀거나 마케팅만 한 곡) / "예정"(③ 발매 예정) / "빈자리"(곡·가수 미정인 빈 줄 — 기본 숨김).
+       구분이 없으면 예정:true 또는 발매 전이면 "예정", 아니면 "제작"으로 본다. 발매되면 예정을 지우고 구분을 "제작"/"인접권·마케팅"으로 바꾼다.
+     - 정산시작: "YYYY-MM" — 그 서비스월부터 내 정산 대상(인접권 인수·유통사 이전 곡). 그 전 달은 '보유 전'으로 조용히 표시.
+     - 월 칸 판정(cellState): 발매 전(blk)·보유 전(own) = 옅은 빗금 / 입금월이 이번 달이거나 그 뒤(wait) = 옅은 점 /
+       입금월이 지난 달 이전인데 기록 없음, 또는 입금월이 이번 달인데 같은 유통사의 다른 곡은 그 달 금액이 이미 들어와 있음(due) = 주황 '?'.
+     - 합계(타일·월 합계·손익)는 숨긴 줄·접힌 묶음과 상관없이 항상 전체 줄로 계산한다. -->
 <style>
   :root { --bg:#0f1115; --panel:#161a22; --line:#242a36; --text:#e8ebf1; --muted:#8b93a3; --bar:#3987e5; --adv:#e8b84a; --up:#3ccf8e; --down:#ef6b6b;
           --advbg:#3a3017; --advtx:#f3d58a; --prebg:#1d2027; --hover:#1b202a; }
@@ -26,9 +34,12 @@
   .up { color:var(--up); } .down { color:var(--down); } .dim { color:var(--muted); }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:16px; position:relative; }
   .card h2 { font-size:14px; margin:0 0 10px; font-weight:600; }
-  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--muted); margin:2px 0 10px; } .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-2px; border:1px solid var(--line); }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--muted); margin:2px 0 10px; align-items:center; } .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-2px; border:1px solid var(--line); }
+  .legend i.q { border-color:#7a5524; background:#231b12; color:#e0a060; font-style:normal; font-size:9.5px; line-height:10px; text-align:center; font-weight:700; }
+  .legend i.d { border-color:transparent; background:none; color:#7c879b; font-style:normal; font-weight:700; text-align:center; line-height:10px; }
+  .legend label { cursor:pointer; user-select:none; margin-left:auto; } .legend input { vertical-align:-2px; margin-right:4px; }
 
-  /* 시트형 표 */
+  /* 표 */
   .tw { overflow:auto; -webkit-overflow-scrolling:touch; max-height:78vh; border:1px solid var(--line); border-radius:8px; }
   #sheet { border-collapse:separate; border-spacing:0; font-size:12.5px; min-width:100%; }
   #sheet th, #sheet td { padding:7px 9px; border-bottom:1px solid var(--line); border-right:1px solid #1e2430; white-space:nowrap; text-align:right; background:var(--panel); }
@@ -46,30 +57,42 @@
   #sheet td.song .caret { color:#5b6477; font-weight:400; margin-right:5px; font-size:10px; display:inline-block; width:8px; }
   #sheet td.art { max-width:110px; overflow:hidden; text-overflow:ellipsis; }
   #sheet th.m, #sheet td.m { min-width:74px; }
+  #sheet td.c-cost, #sheet td.c-rec { color:#aab2c0; font-size:12px; }
   #chart svg { max-height:320px; }
   #sheet td.m.adv { background:var(--advbg); color:var(--advtx); }
   #sheet tbody tr.s:hover td.m.adv { background:#45391c; }
   #sheet tr.pre td { background:var(--prebg); color:#6f7889; }
   #sheet tr.pre td.song { font-weight:400; }
   #sheet td.pl { font-weight:700; }
-  /* 칸 구분: 발매 전(막힘) · 정산 대기(아직 나올 때 아님) · 빈칸(나올 때 지났는데 기록 없음) */
-  #sheet td.m.blk { background:repeating-linear-gradient(135deg, #0c0e12 0 5px, #151922 5px 10px); }
-  #sheet tbody tr.s:hover td.m.blk { background:repeating-linear-gradient(135deg, #0c0e12 0 5px, #1a1f29 5px 10px); }
-  #sheet td.m.wait { background:#141a24; color:#4f5a6e; font-size:10.5px; text-align:center; }
-  #sheet tbody tr.s:hover td.m.wait { background:#18202c; }
-  #sheet td.m.wait::after { content:"대기"; }
-  #sheet td.m.due { box-shadow:inset 0 0 0 1px #1f2532; }
+  /* 칸 구분: 발매 전·보유 전(옅은 빗금) · 정산 대기(옅은 점) · 확인 필요(주황 ?) */
+  #sheet td.m.blk { background:repeating-linear-gradient(135deg, #12151c 0 5px, #161a22 5px 10px); }
+  #sheet tbody tr.s:hover td.m.blk { background:repeating-linear-gradient(135deg, #12151c 0 5px, #1b202a 5px 10px); }
+  #sheet td.m.wait { color:#56617a; text-align:center; }
+  #sheet td.m.wait::after { content:"·"; font-weight:700; }
+  #sheet td.m.due { background:#211a12; box-shadow:inset 0 0 0 1px #6b4a22; color:#e0a060; text-align:center; font-weight:700; }
+  #sheet tbody tr.s:hover td.m.due { background:#2a2014; }
+  #sheet td.m.due::after { content:"?"; }
+  #sheet td.m.unpaid { color:#8d7f63; font-size:10.5px; text-align:center; }
   #sheet td.c-dist .lag { color:#6f7889; font-size:10px; margin-left:4px; }
   #sheet td.c-dist .lag.g { color:#7fb3ff; }
   #sheet tr.tot td.m.part { color:#aab2c0; }
   #sheet tr.tot td.m.part::after { content:"*"; color:#6f7889; margin-left:1px; }
   #sheet tr.tot td.m.allwait { color:#4f5a6e; font-weight:400; font-size:10.5px; text-align:center; }
+  /* 묶음 머리줄 */
+  #sheet tr.grp td { background:#1c2230; border-top:1px solid #343c4c; border-bottom:1px solid #343c4c; cursor:pointer; font-weight:700; }
+  #sheet tr.grp td.gl { text-align:left; left:0; }
+  #sheet tr.grp td.m, #sheet tr.grp td.c-cost, #sheet tr.grp td.c-rec { color:#9aa3b5; font-weight:500; font-size:12px; }
+  #sheet tr.grp .gc { color:#7c879b; font-size:10px; display:inline-block; width:13px; }
+  #sheet tr.grp .gn { color:var(--muted); font-weight:400; font-size:11.5px; margin-left:8px; }
+  #sheet tr.grp .gs { color:var(--muted); font-weight:400; font-size:11.5px; margin-left:12px; }
   .lagbox { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; font-size:12.5px; color:var(--muted); background:#12161d; border:1px solid var(--line); border-radius:8px; padding:8px 12px; margin:0 0 10px; line-height:1.6; }
   .lagbox b { color:var(--text); font-weight:600; } .lagbox .g { color:#7fb3ff; }
+  .notefold { margin-top:10px; } .notefold summary { cursor:pointer; user-select:none; color:var(--muted); font-size:12.5px; padding:2px 0; } .notefold summary:hover { color:var(--text); } .notefold[open] summary { margin-bottom:8px; }
   #tip { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); max-width:min(92vw,420px); background:#222936; color:var(--text); border:1px solid #3a4150; border-radius:10px; padding:9px 14px; font-size:12.5px; line-height:1.6; box-shadow:0 6px 24px rgba(0,0,0,.45); z-index:50; display:none; }
   #sheet .nm { color:#6f7889; font-weight:400; font-style:italic; }
   #sheet .tag { display:inline-block; font-size:10px; padding:0 5px; border-radius:999px; border:1px solid var(--line); color:var(--muted); margin-left:5px; font-weight:400; vertical-align:1px; }
   #sheet .tag.adv { color:var(--adv); border-color:#5a4a20; }
+  #sheet .tag.ptag { margin:0 5px 0 0; } #sheet .tag.unp { color:#c9a36a; border-color:#5a4a2a; }
   #sheet tr.tot td { position:sticky; z-index:3; background:#1a1f29; font-weight:700; border-bottom:2px solid #3a4150; }
   #sheet tr.tot td.stk { z-index:5; }
   #sheet tr.det td { background:#11141a; padding:0; text-align:left; white-space:normal; cursor:default; }
@@ -80,22 +103,29 @@
   .rbar { display:inline-block; width:80px; height:7px; background:#232937; border-radius:4px; overflow:hidden; vertical-align:middle; margin-right:6px; }
   .rbar i { display:block; height:100%; background:var(--bar); } .rbar i.full { background:var(--up); }
   .elab { font-size:10px; color:#c9a648; border:1px solid #4a3f22; border-radius:4px; padding:0 4px; margin-right:4px; }
-  .opts { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; font-size:12.5px; color:var(--muted); margin:0 0 10px; }
-  .opts label { cursor:pointer; user-select:none; } .opts input { vertical-align:-2px; margin-right:4px; }
 
   svg { width:100%; height:auto; display:block; }
   .grid { stroke:#232937; } .ax { fill:#8b93a3; font-size:11px; } .vl { fill:#c9ced8; font-size:10.5px; }
   .note { color:var(--muted); font-size:12px; line-height:1.7; margin-top:10px; }
 
+  /* 넓은 화면(1200px 이상)에서만 제작비·확정 수익 칸을 따로 보여 주고, 그보다 좁으면 묶음 머리줄 글자로만 */
+  @media (min-width:1200px){ #sheet tr.grp .gs { display:none; } }
+  @media (max-width:1199px){ #sheet .c-cost, #sheet .c-rec { display:none; } }
   /* 좁은 화면: 곡명·손익만 고정, 나머지 정보는 곡명 아래 작은 글씨 */
   @media (max-width:900px){
     #sheet .c-dist, #sheet .c-fee, #sheet .c-share, #sheet .c-art, #sheet .c-date { display:none; }
     #sheet td.song .a { display:block; }
     #sheet td.song { max-width:150px; }
+    #sheet tr.grp td.gl { white-space:normal; line-height:1.5; }
+    #sheet tr.grp .gp { float:right; margin-left:8px; }
+    #sheet tr.grp .gn { margin-left:4px; }
+    #sheet tr.grp .gs { display:block; margin:1px 0 0 13px; font-size:10.5px; }
+    .legend label { margin-left:0; }
   }
   @media (max-width:600px){
     body { padding:18px 10px 50px; } .tv { font-size:18px; overflow-wrap:anywhere; } .tile { padding:12px; } .tiles { grid-template-columns:1fr 1fr; }
     #sheet { font-size:11.5px; } #sheet th, #sheet td { padding:6px 6px; } #sheet td.song { max-width:118px; }
+    #sheet th.m, #sheet td.m { min-width:66px; }
     .tw { max-height:72vh; }
   }
 .edrow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }
@@ -112,22 +142,26 @@
 <div class="sub" id="sub">불러오는 중…</div>
 <div class="tiles" id="tiles"></div>
 
-<div class="card"><h2>곡별 월 정산 <span class="dim" style="font-weight:400;font-size:12px">— 구글시트 '음원정산'과 같은 표 · 곡을 누르면 제작비 내역</span></h2>
+<div class="card"><h2>곡별 월 정산 <span class="dim" style="font-weight:400;font-size:12px">— 곡을 누르면 제작비 내역 · 묶음 제목을 누르면 접기/펼치기</span></h2>
   <div class="legend">
-    <span><i style="background:var(--advbg);border-color:#5a4a20"></i>쿼터 선급에서 차감된 금액(현금 입금 아님)</span>
-    <span><i style="background:repeating-linear-gradient(135deg,#0c0e12 0 3px,#1f2430 3px 6px)"></i>발매 전 (정산 없음)</span>
-    <span><i style="background:#141a24"></i>정산 대기 (아직 나올 때 아님)</span>
-    <span><i style="background:var(--panel);box-shadow:inset 0 0 0 1px #2a3140"></i>빈칸 = 나올 때 지났는데 기록 없음</span>
-    <span><i style="background:var(--prebg)"></i>발매 예정</span>
-    <span>손익 <b class="up">+초록</b> 본전 넘음 · <b class="down">−빨강</b> 아직 못 찾음</span>
+    <span><i style="background:var(--advbg);border-color:#5a4a20"></i>쿼터 선급 차감(현금 입금 아님)</span>
+    <span><i style="background:repeating-linear-gradient(135deg,#0c0e12 0 3px,#1f2430 3px 6px)"></i>발매 전·보유 전</span>
+    <span><i class="d">·</i>정산 대기</span>
+    <span><i class="q">?</i>확인 필요(기록 없음)</span>
+    <span>손익 <b class="up">+</b> 본전 넘음 · <b class="down">−</b> 아직</span>
+    <label id="preLab"><input type="checkbox" id="showPre">빈 자리 줄 보기</label>
   </div>
-  <div class="lagbox" id="lagbox"></div>
-  <div class="opts"><label><input type="checkbox" id="showPre" checked>발매 예정·곡명 미정 줄 보기</label><span id="cnt"></span></div>
   <div class="tw" id="tw"><table id="sheet"></table></div>
+  <details class="notefold"><summary>설명 보기 ▾ <span id="cnt" style="margin-left:8px;font-size:11.5px"></span></summary>
+  <div class="lagbox" id="lagbox"></div>
   <div class="note">• 금액은 모두 유통 수수료·지분을 뺀 <b>내 몫 확정 정산금</b>입니다. 아래 줄(서비스월)은 몇 월분인지, 위 줄(입금월)은 기본 +3개월 기준입니다. <b>지니 곡은 한 달 빠른 +2개월</b>에 들어오니, 칸에 마우스를 올리거나 누르면 그 곡 기준 입금월이 보입니다.<br>
+  • 칸 표시 — <b>옅은 빗금</b>: 발매 전이거나, 내가 그 곡을 갖기 전(인접권 인수·유통사 이전 전)이라 내 정산이 없는 달 · <b>옅은 점(·)</b>: 아직 정산이 나올 때가 아닌 달(입금월이 이번 달이거나 그 뒤) · <b>주황 ?</b>: 입금월이 이미 지났는데 기록이 없는 달, 또는 같은 유통사의 다른 곡은 그 달 정산이 들어왔는데 이 곡만 없는 달 — 확인이 필요합니다. 곡명 옆 <b>미정산</b>은 유통사에서 아직 정산을 못 받은 곡(지난 달 칸에 '미정산'으로 표시), <b>추적 안 함</b>은 정산을 따로 챙기지 않기로 한 곡(칸을 비워 둠)입니다.<br>
+  • 묶음 — <b>① 직접 제작한 곡</b>: 가창·녹음 등 제작비를 들여 만든 곡 · <b>② 인접권 구매·마케팅만 한 곡</b>: 인접권을 샀거나 제작비 없이 광고·마케팅비만 쓴 곡 · <b>③ 발매 예정</b>: 아직 안 나온 곡(기본 접힘). 곡명도 가수도 정해지지 않은 빈 자리 줄은 숨겨 두었고 '빈 자리 줄 보기'로 볼 수 있습니다. 숨기거나 접어도 합계에는 모두 들어갑니다.<br>
   • 맨 위 월 합계 옆 <b>*</b> 표시는 그 달에 아직 정산이 안 나온(대기) 곡이 있어 더 늘어날 수 있다는 뜻입니다.<br>
-  • 손익 = 지금까지 들어온 확정 정산금 합계 − 그 곡 제작비. 공동제작 곡은 제작비도 내 부담분(절반)만 들어갑니다(시트 수식 그대로).<br>
-  • 정산이 확인되면 해당 칸이 자동으로 채워지고 합계·손익도 같이 바뀝니다.</div>
+  • 손익 = 지금까지 들어온 확정 정산금 합계 − 그 곡 제작비. 공동제작 곡은 제작비도 내 부담분(절반)만 들어갑니다.<br>
+  • 인접권을 산 곡 일부의 금액은 앨범 단위로 나온 정산액을 조회수 비율로 곡별로 나눈 값입니다(곡을 누르면 메모에 표시).<br>
+  • 정산이 확인되면 해당 칸이 채워지고 합계·손익도 같이 바뀝니다.</div>
+  </details>
 </div>
 
 <div class="card"><h2>월별 정산 추이 <span class="dim" style="font-weight:400;font-size:12px">— 서비스월(몇 월분) 기준, 내 몫 확정 정산금</span></h2>
@@ -177,6 +211,12 @@
     return t;
   };
 
+  // 묶음(구분) — data/prodcost.json 의 "구분" 필드. "빈자리"는 ③ 발매 예정 묶음 안에서 기본 숨김
+  const GROUPS = [
+    { id: "제작", label: "① 직접 제작한 곡" },
+    { id: "인접권·마케팅", label: "② 인접권 구매·마케팅만 한 곡" },
+    { id: "예정", label: "③ 발매 예정" },
+  ];
   const mkRow = (s, i) => {
     const cost = (s.costs||[]).reduce((a,c) => a + c.금액, 0);
     const keys = Object.keys(s.monthly||{}).sort();
@@ -190,7 +230,11 @@
     let est = null, estN = null;
     if(left > 0 && avg3 > 0){ estN = Math.ceil(left / avg3); est = addM(keys[keys.length-1], estN); }
     const relM = s.발매일 && /^\d{4}-\d{2}/.test(s.발매일) ? s.발매일.slice(0,7) : null;
-    return { i, s, cost, rec, pl: rec - cost, keys, avg3, n3: last3.length, est, estN, pre, gray: !!s.예정, blank, relM, lag: lagOf(s), ord: s.순서 ?? 900 + i };
+    const start = /^\d{4}-\d{2}$/.test(s.정산시작 || "") ? s.정산시작 : null;
+    // 빈 자리 = 구분이 "빈자리"이거나, 곡명·가수·제작비·정산이 모두 없는 줄
+    const empty = !cost && !keys.length && (s.구분 === "빈자리" || (!s.곡 && !s.아티스트));
+    const grp = GROUPS.some(g => g.id === s.구분) ? s.구분 : (s.구분 === "빈자리" || pre) ? "예정" : "제작";
+    return { i, s, cost, rec, pl: rec - cost, keys, avg3, n3: last3.length, est, estN, pre, gray: !!s.예정, blank, relM, start, empty, grp, lag: lagOf(s), ord: s.순서 ?? 900 + i };
   };
   const rows = D.songs.map(mkRow).sort((a,b) => a.ord - b.ord);
 
@@ -199,7 +243,7 @@
   const first = allK[0] || curYM, lastK = allK[allK.length-1] || curYM;
   const months = []; for(let m = first; m <= (lastK > curYM ? lastK : curYM); m = addM(m,1)) months.push(m);
 
-  // 요약
+  // 요약 (항상 전체 줄 기준 — 숨긴 줄·접힌 묶음도 포함)
   const T = { cost:0, rec:0, recAdv:0 };
   rows.forEach(r => { T.cost += r.cost; T.rec += r.rec; if(r.s.선급) T.recAdv += r.rec; });
   const nCost = rows.filter(r => r.cost).length;
@@ -214,26 +258,33 @@
     <div class="tile"><div class="tl">누적 확정 수익 (내 몫)</div><div class="tv num up">${won(T.rec)}</div><div class="td">그중 쿼터 선급 차감분 ${won(T.recAdv)}<br>현금으로 들어온 몫 ${won(T.rec - T.recAdv)}</div></div>
     <div class="tile"><div class="tl">전체 손익</div><div class="tv num ${T.rec-T.cost>=0?"up":"down"}">${(T.rec-T.cost>=0?"+":"") + won(T.rec - T.cost)}</div><div class="td">누적 확정 수익 − 총 제작비<br>회수율 ${T.cost ? Math.round(T.rec/T.cost*100) : 0}%</div></div>
     ${advTiles}`;
-  document.getElementById("sub").innerHTML = `시트 '음원정산' 기준 · 정산 확인 때 자동 추가 · 마지막 정산 반영 ${esc(D.updated)} · 금액은 모두 <b>내 몫</b>(수수료·지분 반영 후)`;
+  document.getElementById("sub").innerHTML = `마지막 정산 반영 ${esc(D.updated)} · 금액은 모두 <b>내 몫</b>(수수료·지분 반영 후) · 이번 달 ${ymLabel(curYM)} 기준`;
 
   // 표
-  const INFO = [ // [클래스, 머리글, 값]
-    ["c-dist l", "유통사", r => r.s.유통사 ? `${esc(r.s.유통사)}<span class="lag${r.lag !== OFF ? " g" : ""}" title="입금 = 서비스월 + ${r.lag}개월">+${r.lag}</span>` : ""],
-    ["c-fee", "수수료", r => r.s.수수료 != null ? pct(r.s.수수료) : ""],
-    ["c-share", "지분", r => r.s.지분 != null ? pct(r.s.지분) : ""],
-    ["c-art l art", "아티스트", r => esc(r.s.아티스트 || "")],
-    ["c-song l song", "곡명", null],
-    ["c-date l num", "발매일", r => esc((r.s.발매일 || "").replace(/-/g,"."))],
-    ["c-pl num pl", "손익", null],
+  const INFO = [ // { c: 클래스, h: 머리글, v: 값 }
+    { c: "c-dist l", h: "유통사", v: r => r.s.유통사 ? `${esc(r.s.유통사)}<span class="lag${r.lag !== OFF ? " g" : ""}" title="입금 = 서비스월 + ${r.lag}개월">+${r.lag}</span>` : "" },
+    { c: "c-fee", h: "수수료", v: r => r.s.수수료 != null ? pct(r.s.수수료) : "" },
+    { c: "c-share", h: "지분", v: r => r.s.지분 != null ? pct(r.s.지분) : "" },
+    { c: "c-art l art", h: "아티스트", v: r => esc(r.s.아티스트 || "") },
+    { c: "c-song l song", h: "곡명", v: r => songCell(r) },
+    { c: "c-date l num", h: "발매일", v: r => esc((r.s.발매일 || "").replace(/-/g,".")) },
+    { c: "c-cost num", h: "제작비", v: r => r.cost ? cm(r.cost) : "" },
+    { c: "c-rec num", h: "확정 수익", v: r => r.rec ? cm(r.rec) : "" },
+    { c: "c-pl num pl", h: "손익", v: r => plCell(r) },
   ];
+  const SONG_K = 4, COST_K = 6, PL_K = INFO.length - 1;
   const open = new Set();
+  const closed = new Set(["예정"]); // 접힌 묶음
   const showPre = document.getElementById("showPre");
+  const narrowMQ = window.matchMedia("(max-width:900px)");
   function songCell(r){
     const s = r.s, isOpen = open.has(r.i);
     const name = s.곡 ? esc(s.곡) : `<span class="nm">(곡명 미정)</span>`;
     const tag = s.선급 ? `<span class="tag adv">선급</span>` : "";
+    // 미정산·추적 안 함 표시는 긴 곡명에 잘리지 않게 곡명 앞에 둔다
+    const pretag = (s.미정산 ? `<span class="tag ptag unp" title="유통사에서 아직 정산을 못 받음">미정산</span>` : "") + (s.정산추적안함 ? `<span class="tag ptag" title="정산을 따로 추적하지 않는 곡">추적 안 함</span>` : "");
     const sub = [s.아티스트, s.유통사, s.지분 != null && s.지분 < 1 ? `지분 ${pct(s.지분)}` : "", s.발매일 ? s.발매일.slice(2).replace(/-/g,".") : ""].filter(Boolean).map(esc).join(" · ");
-    return `<span class="caret">${isOpen?"▼":"▶"}</span>${name}${tag}<div class="a">${sub}</div>`;
+    return `<span class="caret">${isOpen?"▼":"▶"}</span>${pretag}${name}${tag}<div class="a">${sub}</div>`;
   }
   function plCell(r){
     if(!r.cost && !r.rec) return `<span class="dim">—</span>`;
@@ -260,7 +311,7 @@
         ${r.cost ? `<span><span class="rbar"><i class="${r.rec>=r.cost?"full":""}" style="width:${rate}%"></i></span>회수율 ${Math.round(r.rec/r.cost*100)}%</span>` : ""}
         <span>본전 예상 ${est}</span>
       </div>
-      <div style="margin-top:4px">유통사 ${esc(s.유통사||"—")} · 수수료 후 ${s.수수료!=null?pct(s.수수료):"—"} · 지분 ${s.지분!=null?pct(s.지분):"—"} · 발매일 ${esc(s.발매일||"미정")}${s.시트곡명 ? ` · 시트 표기 '${esc(s.시트곡명)}'` : ""}</div>
+      <div style="margin-top:4px">유통사 ${esc(s.유통사||"—")} · 수수료 후 ${s.수수료!=null?pct(s.수수료):"—"} · 지분 ${s.지분!=null?pct(s.지분):"—"} · 발매일 ${esc(s.발매일||"미정")}${r.start ? ` · 내 정산은 ${ymLabel(r.start)}분부터(그 전은 보유 전)` : ""}${s.시트곡명 ? ` · 예전 표기 '${esc(s.시트곡명)}'` : ""}</div>
       ${s.메모 ? `<div>※ ${esc(s.메모)}</div>` : ""}
       ${editBox(r)}
       ${r.est ? `<div style="font-size:11.5px">본전 예상 = 남은 금액 ÷ 최근 3개월(정산된 달) 평균. 곡은 보통 시간이 갈수록 줄어 실제로는 더 늦어질 수 있습니다.</div>` : ""}
@@ -335,34 +386,67 @@
       editing.delete(i); draw();
     } catch(e){ if(/권한|만료/.test(e.message)) setAuth(null); msg.textContent = e.message; }
   }
-  // 칸 상태: blk=발매 전, wait=아직 정산 나올 때 아님, due=나올 때 지남, ""=판단 불가(발매 예정 줄·발매일 미정)
+  // 칸 상태: blk=발매 전, own=보유 전(정산시작 전), wait=아직 정산 나올 때 아님, due=확인 필요, ""=판단 불가(발매 예정 줄·발매일 미정)
+  //   skip = 곡에 "정산추적안함":true (표시 없이 조용히 둠), unpaid = 곡에 "미정산":true 인데 입금월이 지난 칸(기록 누락이 아니라 실제로 아직 못 받음)
+  //   wait = 입금월(서비스월 + 유통사 개월)이 이번 달이거나 그 뒤. due = 입금월이 지난 달 이전.
+  //   단 입금월이 이번 달이어도 같은 유통사의 다른 곡에 그 달 금액이 이미 들어와 있으면(정산서가 이미 나온 것) 기록 없는 칸은 due.
+  let DISTM = {};
   function cellState(r, m){
     if(r.gray || r.blank || !r.relM) return "";
     if(m < r.relM) return "blk";
-    return addM(m, r.lag) > curYM ? "wait" : "due";
+    if(r.start && m < r.start) return "own";
+    if(r.s.정산추적안함) return "skip";
+    const st = dueState(r, m);
+    return st === "due" && r.s.미정산 ? "unpaid" : st;
+  }
+  function dueState(r, m){
+    const pay = addM(m, r.lag);
+    if(pay > curYM) return "wait";
+    if(pay < curYM) return "due";
+    return r.s.monthly?.[m] == null && DISTM[distKey(r.s.유통사) + "|" + m] ? "due" : "wait";
   }
   function draw(){
-    const vis = rows.filter(r => showPre.checked || !(r.gray || r.blank));
-    document.getElementById("cnt").textContent = `${vis.length}줄 표시 (전체 ${rows.length}줄)`;
-    const r1 = INFO.map((c,k) => `<th class="stk k${k} ${c[0]}">${k===INFO.length-1 ? `입금월 <span style="font-size:10px">(기본 +${OFF} · 지니 +${LAG.지니})</span>` : ""}</th>`).join("")
+    DISTM = {}; rows.forEach(r => r.keys.forEach(k => { DISTM[distKey(r.s.유통사) + "|" + k] = 1; }));
+    const vis = rows.filter(r => showPre.checked || !r.empty);
+    const nEmpty = rows.filter(r => r.empty).length;
+    document.getElementById("cnt").textContent = `${vis.length}줄 표시 · 전체 ${rows.length}줄${nEmpty && !showPre.checked ? ` (빈 자리 ${nEmpty}줄 숨김)` : ""}`;
+    document.getElementById("preLab").style.display = nEmpty ? "" : "none";
+    // 묶음 머리줄 제목 칸이 차지할 칸 수: 넓은 화면 = 유통사~발매일 6칸, 좁은 화면 = 곡명+손익 2칸(손익은 제목 칸 안 오른쪽에 표시)
+    const narrow = narrowMQ.matches, span = narrow ? 2 : COST_K;
+    const r1 = INFO.map((c,k) => `<th class="stk k${k} ${c.c}">${k===PL_K ? `입금월 <span style="font-size:10px">(기본 +${OFF} · 지니 +${LAG.지니})</span>` : ""}</th>`).join("")
       + months.map(m => `<th class="m num" title="${ymLabel(m)}분 입금: 기본 ${ymLabel(addM(m, OFF))} 말 · 지니 ${ymLabel(addM(m, LAG.지니))} 말">${ymDot(addM(m, OFF))}</th>`).join("");
-    const r2 = INFO.map((c,k) => `<th class="stk k${k} ${c[0]}">${k===INFO.length-1 ? "손익 / 서비스월" : c[1]}</th>`).join("")
+    const r2 = INFO.map((c,k) => `<th class="stk k${k} ${c.c}">${k===PL_K ? "손익 / 서비스월" : c.h}</th>`).join("")
       + months.map(m => `<th class="m num">${ymDot(m)}</th>`).join("");
-    const body = vis.map(r => {
+    const rowHtml = r => {
       const cls = ["s", r.gray ? "pre" : ""].join(" ");
-      const info = INFO.map((c,k) => `<td class="stk k${k} ${c[0]}"${k===4 && r.s.곡 ? ` title="${esc(r.s.곡)}"` : ""}>${k===4 ? songCell(r) : k===6 ? plCell(r) : c[2](r)}</td>`).join("");
+      const info = INFO.map((c,k) => `<td class="stk k${k} ${c.c}"${k===SONG_K && r.s.곡 ? ` title="${esc(r.s.곡)}"` : ""}>${c.v(r)}</td>`).join("");
       const mc = months.map(m => {
         const v = r.s.monthly?.[m], st = cellState(r, m);
         if(v != null) return `<td class="m num${r.s.선급?" adv":""}" data-m="${m}" title="${payNote(r.s, m)}${st === "wait" ? " (입금 예정)" : ""}">${cm(v)}</td>`;
         if(st === "blk") return `<td class="m blk" data-m="${m}" data-st="blk" title="${ymLabel(m)}분 · 발매 전이라 정산 없음"></td>`;
+        if(st === "own") return `<td class="m blk" data-m="${m}" data-st="own" title="${ymLabel(m)}분 · 보유 전(내 정산 대상 아님) — ${ymLabel(r.start)}분부터 내 정산"></td>`;
         if(st === "wait") return `<td class="m wait" data-m="${m}" data-st="wait" title="정산 대기 · ${payNote(r.s, m)}"></td>`;
-        if(st === "due") return `<td class="m num due" data-m="${m}" data-st="due" title="${ymLabel(m)}분 · 정산 나올 때(${ymLabel(addM(m, r.lag))})가 지났는데 기록 없음"></td>`;
+        if(st === "due") return `<td class="m due" data-m="${m}" data-st="due" title="${ymLabel(m)}분 · 확인 필요 — ${addM(m, r.lag) < curYM ? `입금월(${ymLabel(addM(m, r.lag))})이 지났는데 기록 없음` : `같은 유통사 다른 곡은 이 달 정산이 들어왔는데 이 곡만 기록 없음`}"></td>`;
+        if(st === "unpaid") return `<td class="m unpaid" data-m="${m}" data-st="unpaid" title="${ymLabel(m)}분 · 미정산 — 유통사에서 아직 정산을 못 받음(기록 누락 아님)">미정산</td>`;
+        if(st === "skip") return `<td class="m num" data-m="${m}" data-st="skip" title="${ymLabel(m)}분 · 정산 추적 안 함"></td>`;
         return `<td class="m num"></td>`;
       }).join("");
       return `<tr class="${cls}" data-i="${r.i}">${info}${mc}</tr>` + (open.has(r.i) ? detail(r) : "");
+    };
+    const body = GROUPS.map(g => {
+      const all = rows.filter(r => r.grp === g.id); if(!all.length) return "";
+      const shown = vis.filter(r => r.grp === g.id), isClosed = closed.has(g.id);
+      const gc = all.reduce((a,r) => a + r.cost, 0), gr = all.reduce((a,r) => a + r.rec, 0);
+      const nSong = all.filter(r => !r.empty).length;
+      const gpl = plCell({ cost: gc, rec: gr, pl: gr - gc });
+      const head = `<td class="stk gl" colspan="${span}">${narrow ? `<span class="gp num">${gpl}</span>` : ""}<span class="gc">${isClosed ? "▶" : "▼"}</span>${g.label}<span class="gn">${nSong}곡</span><span class="gs num">제작비 ${cm(gc)} · 확정 수익 ${cm(gr)}</span></td>`
+        + `<td class="stk k${COST_K} c-cost num">${gc ? cm(gc) : ""}</td><td class="stk k${COST_K+1} c-rec num">${gr ? cm(gr) : ""}</td>`
+        + (narrow ? "" : `<td class="stk k${PL_K} c-pl num pl">${gpl}</td>`)
+        + months.map(m => { const v = all.reduce((a,r) => a + (r.s.monthly?.[m] || 0), 0); return `<td class="m num">${v ? cm(v) : ""}</td>`; }).join("");
+      return `<tr class="grp${isClosed ? " closed" : ""}" data-g="${g.id}" title="누르면 접기/펼치기">${head}</tr>` + (isClosed ? "" : shown.map(rowHtml).join(""));
     }).join("");
     const mt = months.map(m => rows.reduce((a,r) => a + (r.s.monthly?.[m] || 0), 0));
-    const foot = INFO.map((c,k) => `<td class="stk k${k} ${c[0]}">${k===4 ? "월 합계" : k===6 ? plCell({cost:T.cost, rec:T.rec, pl:T.rec-T.cost}) : ""}</td>`).join("")
+    const foot = INFO.map((c,k) => `<td class="stk k${k} ${c.c}">${k===SONG_K ? "전체 합계" : k===COST_K ? cm(T.cost) : k===COST_K+1 ? cm(T.rec) : k===PL_K ? plCell({cost:T.cost, rec:T.rec, pl:T.rec-T.cost}) : ""}</td>`).join("")
       + mt.map((v, j) => {
         const m = months[j];
         const waits = vis.filter(r => cellState(r, m) === "wait" && r.s.monthly?.[m] == null);
@@ -378,7 +462,7 @@
   // 고정 칸 위치 계산 (보이는 칸 너비를 차례로 더함)
   function layout(){
     const t = document.getElementById("sheet"), tw = document.getElementById("tw");
-    const ref = t.querySelector("tbody tr.s") || t.querySelector("thead tr.r2");
+    const ref = t.querySelector("thead tr.r2");
     if(!ref) return;
     let left = 0, lastK = -1;
     INFO.forEach((c,k) => {
@@ -404,6 +488,8 @@
       else if(a === "save") saveEdit(i, false); else if(a === "reset") saveEdit(i, true);
       return; }
     if(e.target.closest(".edform")) return;
+    const g = e.target.closest("tr.grp");
+    if(g){ const id = g.dataset.g; closed.has(id) ? closed.delete(id) : closed.add(id); draw(); return; }
     const td = e.target.closest("td.m"), tr = e.target.closest("tr.s");
     if(td && tr && td.title){ const r = rows.find(x => x.i === +tr.dataset.i); showTip(`<b>${esc(r?.s.곡 || "(곡명 미정)")}</b><br>${esc(td.title)}`); return; }
     if(!tr) return;
@@ -411,8 +497,9 @@
   });
   document.getElementById("lagbox").innerHTML = `<span><b>입금월 = 서비스월 + 유통사별 개월</b></span>
     <span>· <b class="g">지니 +${LAG.지니}</b></span><span>· <b>CJ +${LAG.CJ}</b></span><span>· <b>쿼터 +${LAG.쿼터}</b> (선급 차감)</span><span>· <b>다날 +${LAG.다날}</b> (25일 입금 · 주말·공휴일이면 다음 영업일)</span><span>· <b>레이벡스·기타 +${LAG.레이벡스}</b></span>
-    <span class="dim" style="font-size:11.5px">곡마다 유통사 옆 숫자가 그 곡의 개월 수 · 칸에 마우스를 올리거나 누르면 그 칸 금액의 입금월이 보입니다 · 이번 달 ${ymLabel(curYM)} 기준</span>`;
-  showPre.addEventListener("change", draw);
+    <span class="dim" style="font-size:11.5px">곡마다 유통사 옆 숫자가 그 곡의 개월 수 · 칸에 마우스를 올리거나 누르면 그 칸 금액의 입금월이 보입니다</span>`;
+  showPre.addEventListener("change", () => { if(showPre.checked) closed.delete("예정"); draw(); });
+  narrowMQ.addEventListener?.("change", draw);
   let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(layout, 80); });
   draw();
   // 처음엔 정산이 들어온 마지막 달이 오른쪽 끝에 보이도록
@@ -431,12 +518,12 @@
     const step = Math.pow(10, Math.floor(Math.log10(max))) / 2; const top = Math.ceil(max/step)*step;
     const y = v => Tp + (H-Tp-B) * (1 - v/top); const bw = (W-L-R)/ms.length;
     let g = "";
-    for(let v = 0; v <= top + 1; v += top/4) g += `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v/10000)}만</text>`;
+    for(let v = 0; v <= top + 1; v += top/4) g += `<line class="grid" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L-6}" y="${y(v)+4}" text-anchor="end">${Math.round(v/10000).toLocaleString("ko-KR")}만</text>`;
     ms.forEach((m, i) => {
       const n = byM[m]?.n || 0, a = byM[m]?.a || 0, x = L + i*bw + bw*0.18, w = bw*0.64;
       g += `<rect fill="var(--bar)" x="${x}" y="${y(n)}" width="${w}" height="${y(0)-y(n)}" rx="2"><title>${ymLabel(m)}분 일반 ${won(n)}</title></rect>`;
       if(a) g += `<rect fill="var(--adv)" x="${x}" y="${y(n+a)}" width="${w}" height="${y(n)-y(n+a)}" rx="2"><title>${ymLabel(m)}분 선급 차감 ${won(a)}</title></rect>`;
-      g += `<text class="vl" x="${x+w/2}" y="${y(n+a)-5}" text-anchor="middle">${Math.round((n+a)/10000)}만</text>`;
+      g += `<text class="vl" x="${x+w/2}" y="${y(n+a)-5}" text-anchor="middle">${Math.round((n+a)/10000).toLocaleString("ko-KR")}만</text>`;
       g += `<text class="ax" x="${x+w/2}" y="${H-8}" text-anchor="middle">${ymLabel(m)}</text>`;
     });
     document.getElementById("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="월별 정산 추이">${g}</svg>`;
