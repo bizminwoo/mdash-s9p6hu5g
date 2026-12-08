@@ -167,6 +167,23 @@
 .payhint { font-size:11.5px; margin-top:5px; }
 .edbtn.dng { color:#e79a9a; } .edbtn.opt.on { background:#2b4f8a; border-color:#3d68b0; }
 .payform input[type=date] { color-scheme:dark; }
+/* 제작비 입력 (2026-12-08) */
+.costform .ctitle { color:var(--text); font-weight:600; margin-bottom:8px; }
+.costform .cands { display:flex; flex-wrap:wrap; gap:6px; }
+.costform .cands .edbtn { padding:7px 11px; font-size:13px; }
+.costform .crows { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.costform .crow { border:1px solid #232a38; border-radius:8px; padding:8px 10px; background:#0d1117; }
+.costform .crh { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+.costform .cnm { color:var(--text); min-width:84px; }
+.costform .camtw { display:inline-flex; align-items:center; gap:4px; color:var(--muted); }
+.costform input { font-size:15px; padding:7px 9px; }
+.costform input.camt { width:150px; text-align:right; }
+.costform input.cname { width:170px; }
+.costform .cx { margin-left:auto; padding:4px 10px; color:#e79a9a; }
+.costform .cst { margin-top:6px; gap:5px; } .costform .cst .edbtn { padding:5px 9px; font-size:12px; }
+.costform input[type=date] { color-scheme:dark; font-size:13px; padding:5px 7px; }
+.costform .ctot { margin-top:10px; font-size:14px; color:var(--text); } .costform .ctot b { font-size:16px; }
+@media (max-width:600px){ .costform input { font-size:16px; } .costform input.camt { width:140px; } .costform input.cname { width:100%; } .costform .cnm { min-width:0; } }
 @media (min-width:901px){ #sheet td.song { max-width:240px; } }
 @media (max-width:900px){ #sheet td.song .pb.w { display:none; } #sheet td.song .pb.n { display:block; } }
 </style></head><body><div class="page"><div id="sitetabs"><a href="index.html">🎵 음원 대시보드</a><a href="#" class="on">💿 음원 제작비 현황</a><a href="proposal.html">🎤 아티스트 제안</a><a href="funds.html">💼 자금 현황</a><a href="trending.html">🎯 경쟁사 분석</a><a href="detail.html">🔎 상세 추적</a></div>
@@ -222,11 +239,17 @@
   const SB = "https://miwpjaolaychciighcbw.supabase.co", SBK = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1pd3BqYW9sYXljaGNpaWdoY2J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MDc3NjMsImV4cCI6MjExMDQ4Mzc2M30.2Ue6EcTiugzWFRr8UKvMu003WKVXlnF__Zfc7BY38Ws";
   const EDF = ["유통사","수수료","지분","아티스트","곡"];
   const seenK = {};
-  D.songs.forEach(s => { let k = s.키 || `${s.아티스트||""}|${s.곡||""}|${s.발매일||""}`; seenK[k] = (seenK[k]||0) + 1; if(seenK[k] > 1) k += "#" + seenK[k]; s._key = k; s._orig = Object.fromEntries(EDF.map(f => [f, s[f]])); s._origHide = !!s.숨김; });
+  D.songs.forEach(s => { let k = s.키 || `${s.아티스트||""}|${s.곡||""}|${s.발매일||""}`; seenK[k] = (seenK[k]||0) + 1; if(seenK[k] > 1) k += "#" + seenK[k]; s._key = k; s._orig = Object.fromEntries(EDF.map(f => [f, s[f]])); s._origHide = !!s.숨김; s._origCosts = s.costs || []; });
   let EDITS = {};
   try { (await (await fetch(`${SB}/rest/v1/prodcost_edits?select=song_key,fields`, { headers: { apikey: SBK } })).json()).forEach(e => EDITS[e.song_key] = e.fields || {}); } catch(e){}
-  // 저장된 값 적용: 곡 정보(EDF) + "숨김"(줄 삭제·되살리기) + "지급"(제작비 항목별 입금 상태)
-  const applyEdit = s => { const e = EDITS[s._key] || {}; EDF.forEach(f => s[f] = f in e ? e[f] : s._orig[f]); s.숨김 = "숨김" in e ? !!e.숨김 : s._origHide; s._pay = e.지급 || {}; };
+  // 저장된 값 적용: 곡 정보(EDF) + "숨김"(줄 삭제·되살리기) + "지급"(제작비 항목별 입금 상태) + "costs"(화면에서 입력한 제작비, 12/8)
+  //   fields.costs 가 있으면 json costs 중 광고·마케팅 자동 항목(AUTO_RE — 매주 자동 동기화)만 남기고 나머지를 fields.costs 로 바꾼다.
+  //   화면 입력 항목에는 _u(= fields.costs 안 순번)를 붙여, 입금 상태를 고치면 fields.costs 의 그 항목에 바로 적는다.
+  const AUTO_RE = /마케팅|광고|좋아요/;
+  const isAuto = c => AUTO_RE.test(c.항목 || "");
+  const applyEdit = s => { const e = EDITS[s._key] || {}; EDF.forEach(f => s[f] = f in e ? e[f] : s._orig[f]); s.숨김 = "숨김" in e ? !!e.숨김 : s._origHide; s._pay = e.지급 || {};
+    s._costEd = Array.isArray(e.costs);
+    s.costs = s._costEd ? [...e.costs.map((c, u) => ({ ...c, 금액: Number(c.금액) || 0, _u: u })), ...s._origCosts.filter(isAuto)] : s._origCosts; };
   D.songs.forEach(applyEdit);
   const now = new Date(); const pad = n => String(n).padStart(2,"0");
   const today = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
@@ -363,15 +386,17 @@
     // 제작비 항목: 입금 추적 대상은 누를 수 있는 단추(상태 표시), 광고성 지출·차감 항목은 예전처럼 글자만
     const items = r.pay.length ? r.pay.map(p => p.track
       ? `<button class="pi${payEd && payEd.i === r.i && payEd.ci === p.ci ? " on" : ""}" data-act="pay" data-i="${r.i}" data-c="${p.ci}" title="${esc(p.memo || "누르면 입금 여부를 바꿀 수 있어요")}">${esc(p.c.항목)} <b class="num">${won(p.c.금액)}</b><em class="${PAY_CLS[p.st]}">${payLab(p)}</em></button>`
-      : `<span>${esc(p.c.항목)} <b class="num">${won(p.c.금액)}</b></span>`).join("") : `<span>제작비 내역이 아직 없습니다</span>`;
+      : `<span>${esc(p.c.항목)} <b class="num">${won(p.c.금액)}</b></span>`).join("") : `<span>제작비 내역이 아직 없습니다 — 아래 '💸 제작비 입력'으로 넣을 수 있어요</span>`;
+    const cOpen = costEd && costEd.i === r.i;
     const anyTrack = r.pay.some(p => p.track);
     const rate = r.cost ? Math.min(100, r.rec/r.cost*100) : 0;
     return `<tr class="det"><td colspan="${INFO.length + months.length}"><div class="detbox">
       <h3>${s.곡 ? esc(s.곡) : "(곡명 미정)"} <span class="dim" style="font-weight:400">· ${esc(s.아티스트||"")}${s.앨범 && s.앨범!==s.곡 ? ` · 앨범 ${esc(s.앨범)}` : ""}</span></h3>
       ${r.hid ? `<div class="hidnote">🗑 삭제한 줄입니다 — 표와 합계에서 빠져 있어요${s.숨김사유 ? ` (${esc(s.숨김사유)})` : ""}</div>` : ""}
       <div class="items">${items}</div>
-      ${payBox(r)}
-      ${anyTrack && !(payEd && payEd.i === r.i) ? `<div class="payhint dim">항목을 누르면 입금 여부(냈음 · 아직 안 냄 · 낼 예정)를 바꿀 수 있어요. 광고·마케팅비는 따지지 않습니다.</div>` : ""}
+      ${s._costEd && !cOpen ? `<div class="payhint dim">💸 화면에서 직접 입력한 제작비입니다 (광고·마케팅비는 자동 값 그대로)</div>` : ""}
+      ${cOpen ? costBox(r) : payBox(r)}
+      ${anyTrack && !cOpen && !(payEd && payEd.i === r.i) ? `<div class="payhint dim">항목을 누르면 입금 여부(냈음 · 아직 안 냄 · 낼 예정)를 바꿀 수 있어요. 광고·마케팅비는 따지지 않습니다.</div>` : ""}
       <div class="grid2">
         <span>제작비 합계 <b class="num">${won(r.cost)}</b></span>
         <span>확정 수익 합계 <b class="num">${won(r.rec)}</b></span>
@@ -407,7 +432,7 @@
     // ed = 저장된 수정값 중 곡 정보(EDF)만. 숨김·지급은 따로 다룬다
     const s = r.s, edAll = EDITS[s._key] || {}, ed = EDF.some(f => f in edAll) ? Object.fromEntries(EDF.filter(f => f in edAll).map(f => [f, edAll[f]])) : null;
     const fl = flash[r.i]; delete flash[r.i];
-    if(!editing.has(r.i)) return `<div class="edrow"><button class="edbtn" data-act="edit" data-i="${r.i}">✏️ 곡 정보 수정</button>${r.hid
+    if(!editing.has(r.i)) return `<div class="edrow"><button class="edbtn" data-act="edit" data-i="${r.i}">✏️ 곡 정보 수정</button><button class="edbtn${costEd && costEd.i === r.i ? " opt on" : ""}" data-act="cost" data-i="${r.i}">💸 제작비 입력</button>${r.hid
         ? `<button class="edbtn" data-act="unhide" data-i="${r.i}">↩ 되살리기</button>`
         : `<button class="edbtn dng" data-act="hide" data-i="${r.i}">🗑 이 줄 삭제</button>`}${ed ? `<span class="dim" style="font-size:11.5px">직접 고친 값 있음 (${Object.keys(ed).map(esc).join("·")})</span>` : ""}${fl ? `<span class="edmsg">${esc(fl)}</span>` : ""}</div>
       ${askLogin === r.i ? `<div class="edform" data-login="${r.i}">${loginHtml()}
@@ -496,6 +521,95 @@
       <div class="edrow"><button class="edbtn pri" data-act="paysave" data-i="${r.i}">저장</button><button class="edbtn" data-act="paycancel" data-i="${r.i}">취소</button><span class="edmsg"></span></div>
     </div>`;
   }
+  // ── 제작비 입력 (12/8) ── 후보 버튼을 눌러 항목을 넣고 금액·입금 상태를 적는다. 저장하면 prodcost_edits.fields.costs = [{항목,금액,지급?,지급일?,…}]
+  //   광고·마케팅 자동 항목(AUTO_RE)은 입력 대상이 아니고 json 값을 항상 그대로 더한다. 저장할 때 항목별 입금 상태는 costs 안에 적고 fields.지급(예전 방식)은 지운다.
+  const CANDS = [
+    ["가창비", /^가창(비)?$/], ["녹음", /^녹음(비)?$/], ["기타(세션)", /^(기타|세션|기타\s*\(?세션\)?)(비)?$/], ["디렉", /^디렉(팅|션)?(비)?$/],
+    ["튠", /^튠(비)?$/], ["믹스", /^(믹스|믹싱)(비)?$/], ["마스터", /^마스터(링)?(비)?$/], ["아트워크", /^(아트워크|앨범\s*아트|자켓|재킷)(비)?$/],
+    ["뮤직비디오", /^(뮤직\s*비디오|뮤비|MV)(비)?$/i] ];
+  const CST = [["완료", "✅ 냈음"], ["미지급", "⏳ 아직"], ["예정", "🗓 예정"], ["미확인", "❔ 모름"]];
+  let costEd = null, costSeq = 0;   // { i: 줄, rows: [{ id, cand, name, amt(글자), st, dt, extra }] }
+  const candOf = name => (CANDS.find(([, re]) => re.test(String(name || "").trim())) || ["직접"])[0];
+  const amtNum = t => { const m = String(t ?? "").replace(/[^\d-]/g, ""), neg = m.startsWith("-"), d = m.replace(/-/g, ""); return d ? (neg ? -1 : 1) * Number(d) : null; };
+  const amtFmt = t => { const s = String(t ?? ""), neg = /^\s*-/.test(s), d = s.replace(/\D/g, "").replace(/^0+(?=\d)/, ""); return (neg ? "-" : "") + (d ? Number(d).toLocaleString("ko-KR") : ""); };
+  function openCost(r){
+    const rows = r.pay.filter(p => !isAuto(p.c)).map(p => {
+      const { 항목, 금액, 지급, 지급일, _u, ...extra } = p.c;
+      return { id: ++costSeq, cand: candOf(항목), name: 항목 || "", amt: amtFmt(금액), st: p.st, dt: p.dt || "", extra };
+    });
+    costEd = { i: r.i, rows }; payEd = null;
+  }
+  const costSum = () => (costEd?.rows || []).reduce((a, x) => a + (amtNum(x.amt) || 0), 0);
+  const autoOf = r => (r.s._origCosts || []).filter(isAuto);
+  function costTotHtml(r){
+    const a = autoOf(r).reduce((x, c) => x + c.금액, 0), m = costSum();
+    return `합계 <b class="num">${won(m)}</b>${a ? ` <span class="dim">+ 광고·마케팅 ${won(a)} = 제작비 ${won(m + a)}</span>` : ""}`;
+  }
+  function costBox(r){
+    const s = r.s, on = new Set(costEd.rows.map(x => x.cand));
+    const cb = (c, t) => `<button class="edbtn opt cand${c !== "직접" && on.has(c) ? " on" : ""}" data-act="ccand" data-i="${r.i}" data-c="${esc(c)}">${c !== "직접" && on.has(c) ? "✔ " : "＋ "}${esc(t)}</button>`;
+    const ord = c => { const k = CANDS.findIndex(([n]) => n === c); return k < 0 ? 99 : k; };
+    const list = [...costEd.rows].sort((a, b) => ord(a.cand) - ord(b.cand) || a.id - b.id);
+    const rowH = x => `<div class="crow" data-r="${x.id}">
+        <div class="crh">${x.cand === "직접" ? `<input class="cname" data-cf="name" data-r="${x.id}" placeholder="항목 이름 (예: 편곡비)" value="${esc(x.name)}">` : `<b class="cnm">${esc(x.name)}</b>`}
+          <span class="camtw"><input class="camt num" data-cf="amt" data-r="${x.id}" inputmode="numeric" autocomplete="off" placeholder="금액" value="${esc(x.amt)}">원</span>
+          <button class="edbtn cx" data-act="crm" data-i="${r.i}" data-r="${x.id}" title="이 항목 빼기">✕</button></div>
+        <div class="edrow cst">${CST.map(([v, t]) => `<button class="edbtn opt${x.st === v ? " on" : ""}" data-act="cst" data-i="${r.i}" data-r="${x.id}" data-v="${v}">${t}</button>`).join("")}
+          <input type="date" data-cf="dt" data-r="${x.id}" value="${esc(x.dt)}" title="낸 날 또는 낼 날 (몰라도 됨)"></div>
+      </div>`;
+    const auto = autoOf(r);
+    return `<div class="edform costform" data-i="${r.i}">
+      <div class="ctitle">💸 제작비 입력 — 실제로 쓴 항목만 눌러 금액을 적어 주세요 (다시 누르면 빠집니다)</div>
+      <div class="cands">${CANDS.map(([c]) => cb(c, c)).join("")}${cb("직접", "기타(직접 입력)")}</div>
+      <div class="crows">${list.length ? list.map(rowH).join("") : `<div class="dim" style="font-size:12px">위에서 항목을 눌러 추가해 주세요.</div>`}</div>
+      ${auto.length ? `<div class="dim" style="font-size:11.5px;margin-top:6px">광고·마케팅 항목 ${auto.length}건은 매주 자동으로 들어와 여기서 고치지 않고, 합계에 그대로 더합니다.</div>` : ""}
+      <div class="ctot" data-tot="${r.i}">${costTotHtml(r)}</div>
+      ${getAuth() ? "" : loginHtml()}
+      <div class="edrow"><button class="edbtn pri" data-act="csave" data-i="${r.i}">저장</button><button class="edbtn" data-act="ccancel" data-i="${r.i}">취소</button>${s._costEd ? `<button class="edbtn" data-act="creset" data-i="${r.i}">원래 값으로 되돌리기</button>` : ""}<span class="edmsg"></span></div>
+    </div>`;
+  }
+  function costClick(a, i, b){
+    const r = rows.find(x => x.i === i);
+    if(a === "cost"){ if(costEd && costEd.i === i) costEd = null; else { openCost(r); open.add(i); } draw(); return; }
+    if(!costEd || costEd.i !== i) return;
+    if(a === "ccand"){
+      const c = b.dataset.c, has = costEd.rows.filter(x => x.cand === c);
+      if(c !== "직접" && has.length){
+        if(!confirm(`'${c}' 항목을 빼까요?${has.some(x => x.amt) ? `\n(${has.map(x => x.amt ? x.amt + "원" : "").filter(Boolean).join(", ")})` : ""}`)) return;
+        costEd.rows = costEd.rows.filter(x => x.cand !== c); draw(); return;
+      }
+      const id = ++costSeq; costEd.rows.push({ id, cand: c, name: c === "직접" ? "" : c, amt: "", st: "미확인", dt: "", extra: {} }); draw();
+      document.querySelector(`.costform [data-r="${id}"][data-cf="${c === "직접" ? "name" : "amt"}"]`)?.focus(); return;
+    }
+    const x = costEd.rows.find(y => y.id === +b.dataset.r);
+    if(a === "crm" && x){ if(!confirm(`'${x.name || "이 항목"}'을(를) 빼까요?`)) return; costEd.rows = costEd.rows.filter(y => y !== x); draw(); return; }
+    if(a === "cst" && x){ x.st = b.dataset.v; b.parentNode.querySelectorAll(".opt").forEach(y => y.classList.toggle("on", y === b)); return; }
+    if(a === "ccancel"){ costEd = null; draw(); return; }
+    if(a === "csave") saveCosts(i, false); else if(a === "creset") saveCosts(i, true);
+  }
+  async function saveCosts(i, reset){
+    const r = rows.find(x => x.i === i), s = r.s, box = document.querySelector(`.costform[data-i="${i}"]`), msg = box.querySelector(".edmsg");
+    let list = null;
+    if(reset){ if(!confirm("화면에서 입력한 제작비를 지우고 원래 값(파일에 적힌 값)으로 되돌릴까요?")) return; }
+    else {
+      list = [];
+      for(const x of costEd.rows){
+        const nm = String(x.name || "").trim(), n = amtNum(x.amt);
+        if(!nm){ msg.textContent = "직접 입력한 항목의 이름을 적어 주세요"; return; }
+        if(AUTO_RE.test(nm)){ msg.textContent = `'${nm}' — 광고·마케팅 항목은 자동으로 들어와서 여기서 적지 않아요`; return; }
+        if(!n){ msg.textContent = `'${nm}' 금액을 적어 주세요 (안 썼으면 ✕로 빼 주세요)`; return; }
+        const o = { ...x.extra, 항목: nm, 금액: n };
+        if(x.st !== "미확인"){ o.지급 = x.st; if(x.dt && (x.st === "완료" || x.st === "예정")) o.지급일 = x.dt; }
+        list.push(o);
+      }
+    }
+    msg.textContent = "저장 중…";
+    try {
+      await pushEdit(s, f => { if(reset) delete f.costs; else { f.costs = list; delete f.지급; } return f; }, box);
+      refreshRow(r); costEd = null; draw();
+      showTip(reset ? `<b>${esc(s.곡 || "이 곡")}</b> 제작비를 원래 값으로 되돌렸어요.` : `<b>${esc(s.곡 || "이 곡")}</b> 제작비를 저장했어요 — 합계 ${won(r.cost)}`);
+    } catch(e){ if(/권한|만료/.test(e.message)) setAuth(null); msg.textContent = e.message; }
+  }
   async function savePay(i){
     const r = rows.find(x => x.i === i), s = r.s, box = document.querySelector(`.payform[data-i="${i}"]`), msg = box.querySelector(".edmsg");
     const p = r.pay[payEd.ci], v = payEd.v, dt = (v === "완료" || v === "예정") ? (box.querySelector('[data-f="_pd"]')?.value || "") : "";
@@ -504,7 +618,11 @@
       await pushEdit(s, f => {
         const P = f.지급 || {};
         // json 에 적힌 상태와 같아지면 따로 저장할 필요가 없다
-        if(v === (PAY_ST.includes(p.c.지급) ? p.c.지급 : "미확인") && dt === (p.c.지급일 || "")) delete P[p.k]; else P[p.k] = dt ? { 상태: v, 일자: dt } : { 상태: v };
+        // 화면에서 입력한 제작비(fields.costs) 항목이면 그 항목 안에 바로 적는다
+        const fc = p.c._u != null && Array.isArray(f.costs) ? f.costs[p.c._u] : null;
+        if(fc && fc.항목 === p.c.항목 && Number(fc.금액) === p.c.금액){
+          delete P[p.k]; delete fc.지급일; if(v === "미확인") delete fc.지급; else { fc.지급 = v; if(dt) fc.지급일 = dt; }
+        } else if(v === (PAY_ST.includes(p.c.지급) ? p.c.지급 : "미확인") && dt === (p.c.지급일 || "")) delete P[p.k]; else P[p.k] = dt ? { 상태: v, 일자: dt } : { 상태: v };
         if(Object.keys(P).length) f.지급 = P; else delete f.지급;
         return f;
       }, box);
@@ -644,6 +762,7 @@
       else if(a === "pay"){ const ci = +b.dataset.c, r = rows.find(x => x.i === i); payEd = payEd && payEd.i === i && payEd.ci === ci ? null : { i, ci, v: r.pay[ci].st }; draw(); }
       else if(a === "payopt"){ if(payEd){ payEd.v = b.dataset.v; b.parentNode.querySelectorAll(".opt").forEach(x => x.classList.toggle("on", x === b)); } }
       else if(a === "paysave") savePay(i); else if(a === "paycancel"){ payEd = null; draw(); }
+      else if(["cost","ccand","crm","cst","csave","ccancel","creset"].includes(a)) costClick(a, i, b);
       return; }
     if(e.target.closest(".edform")) return;
     const g = e.target.closest("tr.grp");
@@ -656,6 +775,15 @@
   document.getElementById("lagbox").innerHTML = `<span><b>입금월 = 서비스월 + 유통사별 개월</b></span>
     <span>· <b class="g">지니 +${LAG.지니}</b></span><span>· <b>CJ +${LAG.CJ}</b></span><span>· <b>쿼터 +${LAG.쿼터}</b> (선급 차감)</span><span>· <b>다날 +${LAG.다날}</b> (25일 입금 · 주말·공휴일이면 다음 영업일)</span><span>· <b>레이벡스·기타 +${LAG.레이벡스}</b></span>
     <span class="dim" style="font-size:11.5px">곡마다 유통사 옆 숫자가 그 곡의 개월 수 · 칸에 마우스를 올리거나 누르면 그 칸 금액의 입금월이 보입니다</span>`;
+  // 제작비 입력 칸: 글자를 칠 때마다 값만 기억하고(표는 다시 그리지 않음) 금액은 천 단위 쉼표, 합계는 바로 바꾼다
+  document.getElementById("sheet").addEventListener("input", e => {
+    const el = e.target, k = el.dataset?.cf; if(!k || !costEd) return;
+    const x = costEd.rows.find(y => y.id === +el.dataset.r); if(!x) return;
+    if(k === "amt"){ const f = amtFmt(el.value); if(f !== el.value){ el.value = f; try { el.setSelectionRange(f.length, f.length); } catch(_){} } x.amt = f;
+      const r = rows.find(y => y.i === costEd.i), t = document.querySelector(`.ctot[data-tot="${costEd.i}"]`); if(r && t) t.innerHTML = costTotHtml(r); }
+    else if(k === "name") x.name = el.value; else if(k === "dt") x.dt = el.value;
+  });
+  document.getElementById("sheet").addEventListener("change", e => { const el = e.target; if(el.dataset?.cf === "dt" && costEd){ const x = costEd.rows.find(y => y.id === +el.dataset.r); if(x) x.dt = el.value; } });
   showPre.addEventListener("change", () => { if(showPre.checked) closed.delete("예정"); draw(); });
   showHid.addEventListener("change", () => { if(showHid.checked) rows.forEach(r => { if(r.hid) closed.delete(r.grp); }); draw(); });
   narrowMQ.addEventListener?.("change", draw);
