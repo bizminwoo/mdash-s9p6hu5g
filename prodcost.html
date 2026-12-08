@@ -514,6 +514,7 @@
     const opt = (v, t) => `<button class="edbtn opt${payEd.v === v ? " on" : ""}" data-act="payopt" data-i="${r.i}" data-v="${v}">${t}</button>`;
     return `<div class="edform payform" data-i="${r.i}">
       <div><b style="color:var(--text)">${esc(p.c.항목)} ${won(p.c.금액)}</b> — 이 돈, 냈나요?</div>
+      <div class="edrow"><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)">금액 <input class="num" data-f="_pa" inputmode="numeric" autocomplete="off" style="width:150px;text-align:right;font-size:15px" value="${esc(amtFmt(p.c.금액))}">원</label><span class="dim" style="font-size:11.5px">고치면 합계·손익에 바로 반영</span></div>
       <div class="edrow">${opt("완료", "✅ 냈음")}${opt("미지급", "⏳ 아직 안 냄")}${opt("예정", "🗓 낼 예정")}${opt("미확인", "❔ 모름")}</div>
       <div class="edrow"><label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)">날짜 <input type="date" data-f="_pd" value="${esc(p.dt)}"></label><span class="dim" style="font-size:11.5px">낸 날 또는 낼 날 — 몰라도 됩니다</span></div>
       ${p.memo ? `<div style="font-size:11.5px">기록: ${esc(p.memo)}</div>` : ""}${p.c.메모 ? `<div style="font-size:11.5px">메모: ${esc(p.c.메모)}</div>` : ""}
@@ -613,6 +614,8 @@
   async function savePay(i){
     const r = rows.find(x => x.i === i), s = r.s, box = document.querySelector(`.payform[data-i="${i}"]`), msg = box.querySelector(".edmsg");
     const p = r.pay[payEd.ci], v = payEd.v, dt = (v === "완료" || v === "예정") ? (box.querySelector('[data-f="_pd"]')?.value || "") : "";
+    const amt = amtNum(box.querySelector('[data-f="_pa"]')?.value);
+    if(!(amt > 0)){ msg.textContent = "금액을 적어 주세요 (안 쓴 돈이면 '💸 제작비 입력'에서 빼 주세요)"; return; }
     msg.textContent = "저장 중…";
     try {
       await pushEdit(s, f => {
@@ -621,7 +624,15 @@
         // 화면에서 입력한 제작비(fields.costs) 항목이면 그 항목 안에 바로 적는다
         const fc = p.c._u != null && Array.isArray(f.costs) ? f.costs[p.c._u] : null;
         if(fc && fc.항목 === p.c.항목 && Number(fc.금액) === p.c.금액){
-          delete P[p.k]; delete fc.지급일; if(v === "미확인") delete fc.지급; else { fc.지급 = v; if(dt) fc.지급일 = dt; }
+          delete P[p.k]; delete fc.지급일; fc.금액 = amt; if(v === "미확인") delete fc.지급; else { fc.지급 = v; if(dt) fc.지급일 = dt; }
+        } else if(amt !== p.c.금액){
+          // 금액이 바뀌면 fields.costs 방식으로 저장: 지금 보이는 제작비(광고·마케팅 자동 항목 제외)를 상태째 복사하고 이 항목만 금액·상태를 바꾼다
+          f.costs = r.pay.filter(q => !isAuto(q.c)).map(q => {
+            const { _u, 지급: _a, 지급일: _b, ...o } = q.c, me = q === p, st = me ? v : q.st, d = me ? dt : q.dt;
+            if(me) o.금액 = amt; if(st !== "미확인"){ o.지급 = st; if(d && (st === "완료" || st === "예정")) o.지급일 = d; }
+            return o;
+          });
+          delete f.지급; return f;
         } else if(v === (PAY_ST.includes(p.c.지급) ? p.c.지급 : "미확인") && dt === (p.c.지급일 || "")) delete P[p.k]; else P[p.k] = dt ? { 상태: v, 일자: dt } : { 상태: v };
         if(Object.keys(P).length) f.지급 = P; else delete f.지급;
         return f;
@@ -777,7 +788,9 @@
     <span class="dim" style="font-size:11.5px">곡마다 유통사 옆 숫자가 그 곡의 개월 수 · 칸에 마우스를 올리거나 누르면 그 칸 금액의 입금월이 보입니다</span>`;
   // 제작비 입력 칸: 글자를 칠 때마다 값만 기억하고(표는 다시 그리지 않음) 금액은 천 단위 쉼표, 합계는 바로 바꾼다
   document.getElementById("sheet").addEventListener("input", e => {
-    const el = e.target, k = el.dataset?.cf; if(!k || !costEd) return;
+    const el = e.target;
+    if(el.dataset?.f === "_pa"){ const f = amtFmt(el.value); if(f !== el.value){ el.value = f; try { el.setSelectionRange(f.length, f.length); } catch(_){} } return; }
+    const k = el.dataset?.cf; if(!k || !costEd) return;
     const x = costEd.rows.find(y => y.id === +el.dataset.r); if(!x) return;
     if(k === "amt"){ const f = amtFmt(el.value); if(f !== el.value){ el.value = f; try { el.setSelectionRange(f.length, f.length); } catch(_){} } x.amt = f;
       const r = rows.find(y => y.i === costEd.i), t = document.querySelector(`.ctot[data-tot="${costEd.i}"]`); if(r && t) t.innerHTML = costTotHtml(r); }
