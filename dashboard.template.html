@@ -869,21 +869,21 @@ function renderPending(snaps, songs, pIds, latest){
   };
   const order = [...pIds].sort((a,b) => (songs[b].release||"").localeCompare(songs[a].release||""));
   // 누적 조회수 칸은 뺌 (2026-10-21 민우님: "누적조회수는 필요가 없다") — 하루 스트리밍만 표시
-  // 가수(권리자)별 덩어리 (2026-10-21 민우님): 권재학 / 윤누구 / 웨이포인트(아래 WAYPOINT 목록) / 교이 / 나머지 = 최한솔
+  // 가수(권리자)별 덩어리 (2026-10-21 민우님): 권재학 / 윤누구 / 교이 / 나머지 = 최한솔 (웨이포인트 묶음은 12/9 민우님 지시로 삭제)
   const artistOf = (id) => songTitle(songs, id).split(" - ")[0].trim();
-  const WAYPOINT = ["IFCHAN", "윈", "차우", "Chris Andrian Yang", "yedira", "yuji", "ARMOR", "jung hyun jun"];
+
   const groupOf = (id) => {
     const a = artistOf(id);
     if(a === "권재학") return "권재학";
     if(a === "윤누구") return "윤누구";
-    if(WAYPOINT.includes(a)) return "웨이포인트";
+
     if(a === "교이") return "교이";
     if(a === "버니튠") return "쿼터뮤직 프로젝트";   // 2026-11-18 민우님: 버니튠(BunyTune) 쿼터뮤직 프로젝트로 매일 스트리밍 추적
     if(a === "Eizzyboy" || a === "이지보이") return "이지보이";   // 2026-12-09 민우님: 가수별로 따로 묶어 추적
     if(a === "비온뒤맑음" || /sunny after rain/i.test(a)) return "비온뒤맑음";
     return "최한솔";
   };
-  const GROUPS = ["권재학", "윤누구", "웨이포인트", "교이", "최한솔", "쿼터뮤직 프로젝트", "이지보이", "비온뒤맑음"];
+  const GROUPS = ["권재학", "윤누구", "교이", "최한솔", "쿼터뮤직 프로젝트", "이지보이", "비온뒤맑음"];
   const sumOf = (ids, f) => { let t = 0, any = false; for(const id of ids){ const v = f(id); if(v != null){ t += v; any = true; } } return any ? t : null; };
   const cell = (v) => v == null ? "<span class='muted'>—</span>" : nf.format(v);
   let html = `<div style="overflow-x:auto"><table><thead><tr><th>곡</th><th>발매</th>` +
