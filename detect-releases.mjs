@@ -42,6 +42,7 @@ const ARTISTS = [
   { name: "사적인 이야기", channelId: "UCDcDeL6SRxRAZ8U3D0I7W9Q" },   // Private Story - Topic, 2026-10-30 민우님 "앞으로 앨범 나오면 상세추적"
   { name: "진혁",     channelId: "UCbDjE86NmYikijz3tcsxdRw" },   // Jin hyuk - Topic, 2026-11-02 민우님 "파도 나왔으니 상세추적"
   { name: "이야",     channelId: "UCySyAK2DUXbLP8JwfT7Uhpw" },   // Yiya - Topic, 2026-11-02 민우님 상세추적
+  { name: "블린",     channelId: "UCRXXC1rD5QLcU1af4cafscA" },   // Blin - Topic, 2026-12-09 민우님 "앞으로 블린 나오면 자동 트래킹"
   // 2026-09-29 민우님 지시: 아래는 신곡이 나오면 경쟁사 분석에만 붙이고 상세추적(시간별 좋아요)은 안 함
   { name: "지진석",   channelId: "UCJxMzuB_DWzdynwxXoxTdWQ", detail: false },
 ];
