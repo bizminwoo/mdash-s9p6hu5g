@@ -283,6 +283,8 @@ function exSumOn(songs, id, dateStr){
   if(g.adViews) return true;
   if(g.pending) return true;
   if(g.pendingUntil && dateStr && dateStr <= g.pendingUntil) return true;
+  // endFrom: "날짜" → 그 날짜부터 합계·수익에서 빠짐 (2026-12-10 민우님: 이든하 AI 음원은 12/4 전까지만 정산)
+  if(g.endFrom && dateStr && dateStr >= g.endFrom) return true;
   // 광고 집행 기간(adFrom~adTo)에는 조회수가 광고로 부풀려지므로 그 날짜의 합계·수익에서 뺀다.
   // adTo 를 안 적으면 "광고 진행 중"으로 보고 계속 제외한다.
   if(g.adFrom && dateStr && dateStr >= g.adFrom && (!g.adTo || dateStr <= g.adTo)) return true;
@@ -314,6 +316,7 @@ function exLabel(songs, id, dateStr){
   const g = songs[id] || {};
   if(g.pending || (g.pendingUntil && dateStr && dateStr <= g.pendingUntil)) return "⏸ 정리 전";
   if(g.adViews) return "📢 광고 조회";
+  if(g.endFrom && dateStr && dateStr >= g.endFrom) return "⛔ 수익 종료";
   return "📣 광고";
 }
 

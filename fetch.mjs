@@ -211,7 +211,7 @@ async function main() {
   db = readJsonStrict(DATA_FILE, db);
 
   // songs.json 의 제목/수익비율(share)/광고플래그(adViews)/보류플래그(pending)/광고기간(adFrom·adTo)을 항상 반영
-  for (const { url, title, share, adViews, pending, pendingUntil, pinUntil, release, adFrom, adTo, adViewsByDay, adVerificationPending, dist, distBefore, bottom, adShade, payout, recv, payee, adTrueviewByDay, adImprByDay, hidden } of songs) {
+  for (const { url, title, share, adViews, pending, pendingUntil, endFrom, pinUntil, release, adFrom, adTo, adViewsByDay, adVerificationPending, dist, distBefore, bottom, adShade, payout, recv, payee, adTrueviewByDay, adImprByDay, hidden } of songs) {
     const vid = vidOf(url);
     db.songs[vid] = { ...(db.songs[vid] || {}), url,
       ...(title ? { title } : {}), share: share == null ? 1 : share };
@@ -220,6 +220,7 @@ async function main() {
     if (adViews) db.songs[vid].adViews = true; else delete db.songs[vid].adViews;
     if (pending) db.songs[vid].pending = true; else delete db.songs[vid].pending;
     if (pendingUntil) db.songs[vid].pendingUntil = pendingUntil; else delete db.songs[vid].pendingUntil;
+    if (endFrom) db.songs[vid].endFrom = endFrom; else delete db.songs[vid].endFrom;   // 그 날짜부터 합계·수익 제외 (12/10 이든하)
     if (pinUntil) db.songs[vid].pinUntil = pinUntil; else delete db.songs[vid].pinUntil;
     // 광고 집행 기간 — 그 기간 조회수는 합계·수익에서 뺀다 (adTo 없으면 진행 중)
     if (adFrom) db.songs[vid].adFrom = adFrom; else delete db.songs[vid].adFrom;
