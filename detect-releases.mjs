@@ -43,6 +43,9 @@ const ARTISTS = [
   { name: "진혁",     channelId: "UCbDjE86NmYikijz3tcsxdRw" },   // Jin hyuk - Topic, 2026-11-02 민우님 "파도 나왔으니 상세추적"
   { name: "이야",     channelId: "UCySyAK2DUXbLP8JwfT7Uhpw" },   // Yiya - Topic, 2026-11-02 민우님 상세추적
   { name: "블린",     channelId: "UCRXXC1rD5QLcU1af4cafscA" },   // Blin - Topic, 2026-12-09 민우님 "앞으로 블린 나오면 자동 트래킹"
+  // 2026-12-13 민우님 "차가을 신곡 왜 상세추적 안 붙었어": 차가을은 Topic 채널이 없어 공식 채널(차가을ChaGaEul)을 본다.
+  // 쇼츠·커버(#…)는 빼고 "차가을 - 곡명" 형식의 정식 곡만, 제목 앞 "차가을 - "는 떼고 붙인다.
+  { name: "차가을",   channelId: "UCJc2BQqAg2kM7NJ958OgD6A", only: /^차가을\s*-\s*[^#]+$/, strip: /^차가을\s*-\s*/ },
   // 2026-09-29 민우님 지시: 아래는 신곡이 나오면 경쟁사 분석에만 붙이고 상세추적(시간별 좋아요)은 안 함
   { name: "지진석",   channelId: "UCJxMzuB_DWzdynwxXoxTdWQ", detail: false },
 ];
@@ -161,11 +164,12 @@ async function main() {
     catch (e) { fail(a.name, e); continue; }
     for (const v of vids) {
       if (have.has(v.id) || isInst(v.title, v.id)) continue;
+      if (a.only && !a.only.test(v.title)) continue;   // 공식 채널: 정식 곡 제목만
       const pub = Date.parse(v.published);
       if (Number.isFinite(pub) && pub < cutoff) continue; // 오래된 카탈로그 제외
       const entry = {
         url: "https://www.youtube.com/watch?v=" + v.id,
-        title: `${a.name} - ${v.title}`,
+        title: `${a.name} - ${a.strip ? v.title.replace(a.strip, "") : v.title}`,
         likes: true, ...(a.detail === false ? {} : { likesTrack: true }), autoAdded: true, addedAt: localDate(),
       };
       newEntries.push(entry);
