@@ -1,5 +1,8 @@
 // ================================================================
-// 자동 신곡 광고 스크립트 v2.21 — 이민우 비서 제작
+// 자동 신곡 광고 스크립트 v2.22 — 이민우 비서 제작
+// v2.22 (2026-12-13): 구글이 광고그룹 입찰에 '자동화됨'을 새로 넣어, 새로 만든 광고그룹은 타겟 CPV가 비어 있음(12/13 나빈·차가을·윤코기가 조회당 9원으로 나감).
+//                    ① 새 그룹을 만들기 전에, 그 캠페인의 '한 번도 안 나간·꺼져 있는·타겟 CPV 1원' 예비 그룹을 골라 이름만 곡 제목으로 바꿔 쓴다(입찰가 유지).
+//                    ② 켜기 전에 타겟 CPV를 읽어 1원이 아니면 켜지 않고 광고그룹을 꺼 둔다. 화면에서 1원을 넣으면 다음 실행 때 시작.
 // v2.21 (2026-11-18): 아직 시작 안 한 캠페인(복사로 새로 만든 자리)은 시작일이 내일로 잡혀 있음 → 명령 시작일(오늘보다 이르면 오늘)로 당긴다. 이미 시작한 캠페인은 구글이 시작일 변경을 막아서 건드리지 않음.
 // v2.20 (2026-11-10): 새 명령이면 같은 영상의 옛 광고를 재사용하지 않고 새 광고를 만든다(옛 광고는 일시중지, 생성 실패 시 되돌림). 명령에 "reuseOldAd": true 면 예전처럼 재사용.
 // v2.19 (2026-10-12): 민우님이 화면/앱에서 끈 광고를 스크립트가 매시간 다시 켜던 문제 수정(10/11 23:43 이든하 그룹을 끄셨는데 00:05에 다시 켬).
@@ -38,6 +41,18 @@ var CMD_URL = 'https://raw.githubusercontent.com/bizminwoo/mdash-s9p6hu5g/main/a
 var TEMPLATE = '자동광고템플릿';
 var MAX_BUDGET_WON = 1000000; // 안전장치: 1회 총예산 최대 100만원 (초과 명령은 거부) — 2026-10-05 민우님 지시로 20만→100만
 var FIXED_AG = '자동광고';   // 캠페인마다 재사용하는 광고그룹 이름 (입찰가 유지)
+var TARGET_CPV_WON = 1;      // v2.22: 민우님 기본 입찰가(타겟 CPV). 이 값이 아닌 광고그룹은 켜지 않는다
+// v2.22: 캠페인 안 광고그룹들의 타겟 CPV·누적 노출 읽기 → { 광고그룹ID: {cpv: 원, impr: 노출, paused: 꺼짐} }. 읽기 실패면 null(예전처럼 진행)
+function readGroups(tmpl) {
+  try {
+    var out = {}, it = AdsApp.search("SELECT ad_group.id, ad_group.status, ad_group.target_cpv_micros, metrics.impressions FROM ad_group WHERE campaign.name = '" + tmpl + "' AND ad_group.status != 'REMOVED'");
+    while (it.hasNext()) {
+      var r = it.next();
+      out['' + r.adGroup.id] = { cpv: Number(r.adGroup.targetCpvMicros || 0) / 1e6, impr: Number((r.metrics && r.metrics.impressions) || 0), paused: r.adGroup.status === 'PAUSED' };
+    }
+    return out;
+  } catch (e) { Logger.log('광고그룹 입찰가 읽기 실패(예전 방식으로 진행): ' + e); return null; }
+}
 
 // 날짜 계산은 스크립트 서버 시간대와 무관하게 '달력 날짜'만 쓴다 (UTC 기준 산술)
 function ymd(d) {
@@ -128,14 +143,50 @@ function runOne(cmd) {
   }
   if (agByVideo) { ag = agByVideo; want_ag = ag.getName(); }
   if (!ag) {
-    var agOp = camp.newVideoAdGroupBuilder().withName(want_ag).withAdGroupType('VIDEO_RESPONSIVE').build();
-    if (!agOp.isSuccessful()) { Logger.log('광고그룹 생성 실패: ' + agOp.getErrors().join(', ')); return; }
-    ag = agOp.getResult();
-    Logger.log('🆕 광고그룹 새로 생성: ' + tmpl + ' / ' + want_ag + ' — 화면에서 타겟 CPV 입찰가를 확인해주세요');
+    // v2.22: 예비 그룹(한 번도 안 나간·꺼져 있는·타겟 CPV 1원) 재사용 — 이름만 곡 제목으로. cmd-…/예비… 이름을 먼저 쓴다
+    var gi0 = readGroups(tmpl), spare = null;
+    if (gi0) {
+      for (var sp = 0; sp < all.length; sp++) {
+        var one = gi0['' + all[sp].getId()];
+        if (!one || !one.paused || one.impr !== 0 || one.cpv !== TARGET_CPV_WON || all[sp].isEnabled()) continue;
+        var pref = /^(cmd-|예비)/.test(all[sp].getName());
+        if (!spare || pref) { spare = all[sp]; if (pref) break; }
+      }
+    }
+    if (spare) {
+      Logger.log('♻️ 예비 광고그룹 재사용(타겟 CPV ' + TARGET_CPV_WON + '원 유지): ' + tmpl + ' / ' + spare.getName() + ' → ' + want_ag);
+      spare.setName(want_ag);
+      ag = spare;
+    } else {
+      var agOp = camp.newVideoAdGroupBuilder().withName(want_ag).withAdGroupType('VIDEO_RESPONSIVE').withStatus('PAUSED').build();
+      if (!agOp.isSuccessful()) { Logger.log('광고그룹 생성 실패: ' + agOp.getErrors().join(', ')); return; }
+      ag = agOp.getResult();
+      Logger.log('🆕 광고그룹 새로 생성(예비 그룹 없음): ' + tmpl + ' / ' + want_ag + ' — 화면에서 타겟 CPV ' + TARGET_CPV_WON + '원을 넣어주세요');
+    }
   }
   // v2.19: 이 명령으로 이미 한 번 켠 적이 있으면(라벨) 켜고 끄기는 건드리지 않는다 — 민우님이 화면에서 끈 걸 다시 켜지 않게
   var startedLbl = cutWidth('auto-started-' + cmd.id, 80);
   var started = hasLabel(ag, startedLbl);
+  // v2.22: 켜기 전 타겟 CPV 확인 — 1원이 아니면 켜지 않는다(이미 시작한 명령은 화면 설정을 존중해 건드리지 않음)
+  if (!started) {
+    var gi1 = readGroups(tmpl), me = gi1 && gi1['' + ag.getId()];
+    if (gi1 && (!me || me.cpv !== TARGET_CPV_WON)) {
+      // 먼저 스크립트가 직접 넣어 본다(광고 만들 때 쓰는 것과 같은 방식). 안 되면 켜지 않고 화면 설정을 기다린다
+      var cpvFixed = false;
+      try {
+        var cid0 = AdsApp.currentAccount().getCustomerId().replace(/-/g, '');
+        var cres = AdsApp.mutate({ adGroupOperation: { update: { resourceName: 'customers/' + cid0 + '/adGroups/' + ag.getId(), targetCpvMicros: '' + (TARGET_CPV_WON * 1000000) }, updateMask: 'target_cpv_micros' } });
+        if (cres.isSuccessful()) { var gi2 = readGroups(tmpl), me2 = gi2 && gi2['' + ag.getId()]; cpvFixed = !!(me2 && me2.cpv === TARGET_CPV_WON); Logger.log(cpvFixed ? '✅ 타겟 CPV ' + TARGET_CPV_WON + '원 자동 설정: ' + want_ag : '타겟 CPV 설정을 보냈지만 반영 확인이 안 됨: ' + want_ag); }
+        else Logger.log('타겟 CPV 자동 설정 실패: ' + (cres.getErrorMessages ? cres.getErrorMessages().join(', ') : '알 수 없음'));
+      } catch (e) { Logger.log('타겟 CPV 자동 설정 실패: ' + e); }
+      if (cpvFixed) me = { cpv: TARGET_CPV_WON };
+    }
+    if (gi1 && (!me || me.cpv !== TARGET_CPV_WON)) {
+      if (ag.isEnabled()) ag.pause();
+      Logger.log('⛔ 타겟 CPV가 ' + TARGET_CPV_WON + '원이 아님(' + (me ? me.cpv + '원' : '확인 안 됨') + ') — 켜지 않음. 화면에서 ' + TARGET_CPV_WON + '원을 넣으면 다음 실행 때 시작: ' + marker);
+      return;
+    }
+  }
   if (started) {
     Logger.log('이미 시작한 명령 — 켜기/끄기는 화면 설정 그대로 둠: ' + marker + (ag.isEnabled() ? '' : ' (광고그룹 꺼져 있음)'));
   } else {
