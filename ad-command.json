@@ -28,5 +28,15 @@
     "days": 3,
     "totalBudgetWon": 150000,
     "go": true
+  },
+  {
+    "id": "20261213-test-v222",
+    "template": "자동광고템플릿2",
+    "videoId": "uVORbdBfwaM",
+    "title": "시험 - v2.22 예비그룹 재사용",
+    "startDate": "2026-12-13",
+    "days": 1,
+    "totalBudgetWon": 10000,
+    "go": false
   }
 ]
