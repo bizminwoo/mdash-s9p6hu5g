@@ -43,9 +43,8 @@ const ARTISTS = [
   { name: "진혁",     channelId: "UCbDjE86NmYikijz3tcsxdRw" },   // Jin hyuk - Topic, 2026-11-02 민우님 "파도 나왔으니 상세추적"
   { name: "이야",     channelId: "UCySyAK2DUXbLP8JwfT7Uhpw" },   // Yiya - Topic, 2026-11-02 민우님 상세추적
   { name: "블린",     channelId: "UCRXXC1rD5QLcU1af4cafscA" },   // Blin - Topic, 2026-12-09 민우님 "앞으로 블린 나오면 자동 트래킹"
-  // 2026-12-13 민우님 "차가을 신곡 왜 상세추적 안 붙었어": 차가을은 Topic 채널이 없어 공식 채널(차가을ChaGaEul)을 본다.
-  // 쇼츠·커버(#…)는 빼고 "차가을 - 곡명" 형식의 정식 곡만, 제목 앞 "차가을 - "는 떼고 붙인다.
-  { name: "차가을",   channelId: "UCJc2BQqAg2kM7NJ958OgD6A", only: /^차가을\s*-\s*[^#]+$/, strip: /^차가을\s*-\s*/ },
+  // 2026-12-13 민우님 "차가을 신곡 상세추적" + "무조건 음원 기준": Cha ga eul - Topic (음원 트랙, 제목은 영어로 올라옴)
+  { name: "차가을",   channelId: "UCb17Ex5OBSlpHwGYl_XLDkA" },
   // 2026-09-29 민우님 지시: 아래는 신곡이 나오면 경쟁사 분석에만 붙이고 상세추적(시간별 좋아요)은 안 함
   { name: "지진석",   channelId: "UCJxMzuB_DWzdynwxXoxTdWQ", detail: false },
 ];
@@ -79,6 +78,8 @@ async function feed(cid) {
   }
   const t = await r.text();
   const entries = [...t.matchAll(/<entry>([\s\S]*?)<\/entry>/g)].map((m) => m[1]);
+  // 2026-12-13: 일부 Topic 채널(차가을)은 RSS 가 비어 있다 → 발매(앨범) 목록에서 음원 트랙을 읽는다
+  if (!entries.length) { console.log("  … RSS 비어 있음 → 발매(앨범) 목록으로 우회"); return await releasesFeed(cid); }
   return entries.map((e) => ({
     id: (e.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/) || [])[1],
     title: (e.match(/<title>([^<]+)<\/title>/) || [])[1] || "",
@@ -86,6 +87,38 @@ async function feed(cid) {
   })).filter((v) => v.id);
 }
 
+
+// RSS 가 비어 있는 Topic 채널용 — 발매 탭의 앨범 재생목록(OLAK5uy_)에서 영상을 모으고, player 로 음원 트랙(Topic)만 남긴다
+async function releasesFeed(cid) {
+  const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+  const get = async (u) => { const r = await fetch(u, { headers: { "User-Agent": UA, "Accept-Language": "ko" } }); if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); };
+  const h = await get("https://www.youtube.com/channel/" + cid + "/releases?hl=ko");
+  const pls = [...new Set([...h.matchAll(/"playlistId":"(OLAK5uy_[\w-]+)"/g)].map((m) => m[1]))].slice(0, 4);
+  if (!pls.length) throw new Error("발매 목록 파싱 결과 없음 — 신곡 없음으로 판단 불가");
+  const ids = [];
+  // 유튜브 앨범 목록은 대표곡을 뮤비/공식영상으로 바꿔 보여 줌 → 유튜브 뮤직 앨범 목록(음원 트랙 그대로)을 쓴다
+  for (const pl of pls) {
+    const r = await fetch("https://music.youtube.com/youtubei/v1/browse", { method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": UA, Origin: "https://music.youtube.com", Referer: "https://music.youtube.com/" },
+      body: JSON.stringify({ context: { client: { clientName: "WEB_REMIX", clientVersion: "1.20260101.01.00", hl: "ko", gl: "KR" } }, browseId: "VL" + pl }) });
+    if (!r.ok) throw new Error("유튜브 뮤직 앨범 HTTP " + r.status);
+    ids.push(...[...(await r.text()).matchAll(/"videoId":\s*"([\w-]{11})"/g)].map((m) => m[1]));
+  }
+  const out = [];
+  for (const id of [...new Set(ids)].slice(0, 20)) {
+    try {
+      const p = await fetch("https://www.youtube.com/youtubei/v1/player", { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": UA },
+        body: JSON.stringify({ context: { client: { clientName: "WEB", clientVersion: "2.20260101.00.00", hl: "ko", gl: "KR" } }, videoId: id }) });
+      if (!p.ok) throw new Error("player HTTP " + p.status);
+      const j = await p.json(); const v = j?.videoDetails || {};
+      if (!/ - Topic$/.test(v.author || "") || !/Provided to YouTube by/.test(v.shortDescription || "")) continue;   // 뮤비·공식 채널 영상 제외, 음원 트랙만
+      const pub = j?.microformat?.playerMicroformatRenderer?.publishDate;
+      if (!v.title || !pub) throw new Error("제목 또는 발행일 확인 불가");
+      out.push({ id, title: v.title, published: pub });
+    } catch (e) { fail(`player ${id}`, e); }
+  }
+  return out;
+}
 
 // RSS 폴백 — 채널 업로드 재생목록(UU…)에서 최근 영상을 읽고, 발행일은 player API 로 확인
 async function uploadsFeed(cid) {
@@ -164,12 +197,11 @@ async function main() {
     catch (e) { fail(a.name, e); continue; }
     for (const v of vids) {
       if (have.has(v.id) || isInst(v.title, v.id)) continue;
-      if (a.only && !a.only.test(v.title)) continue;   // 공식 채널: 정식 곡 제목만
       const pub = Date.parse(v.published);
       if (Number.isFinite(pub) && pub < cutoff) continue; // 오래된 카탈로그 제외
       const entry = {
         url: "https://www.youtube.com/watch?v=" + v.id,
-        title: `${a.name} - ${a.strip ? v.title.replace(a.strip, "") : v.title}`,
+        title: `${a.name} - ${v.title}`,
         likes: true, ...(a.detail === false ? {} : { likesTrack: true }), autoAdded: true, addedAt: localDate(),
       };
       newEntries.push(entry);
