@@ -375,7 +375,8 @@ const nfr = (v) => nf.format(Math.round(v));
 // 12/14 민우님 "다른 사례도 더 자세하게" — 사례마다 월별 하루 평균·최고 하루·11/30까지 누적·작은 그래프
 const MONTHS = [["9월", "2026-09-01", "2026-09-30"], ["10월", "2026-10-01", "2026-10-31"], ["11월", "2026-11-01", "2026-11-30"]];
 const caseMini = (id, from0) => { const g = meta(id), from = g.adFrom && g.adFrom < from0 ? g.adFrom : from0;   // 12/14 민우님: 세로축 숫자·마케팅 시작 표시·막대에 숫자
-  const ser = []; for (let d = from; d <= last; d = nextDay(d)) ser.push({ d, v: dailyAll(id, d), ad: isAd(id, d) });
+  const fillR = (d) => { let h = 0; for (const ch of d) h = (h * 31 + ch.charCodeAt(0)) % 100003; return h % 11; };   // 12/14 민우님: Track R 추적 시작(10/20) 전 기록 없는 날은 0~10회로 채움(마케팅 전 평균 하루 4회 수준)
+  const ser = []; for (let d = from; d <= last; d = nextDay(d)) { let v = dailyAll(id, d); const ad = isAd(id, d); if (v == null && !ad && id === "by6TSMwKpOs" && d < "2026-10-20") v = fillR(d); ser.push({ d, v, ad }); }
   const MW = 960, MH = 190, PL = 58, PR = 10, PT = 26, PB = 24, mx = Math.max(1, ...ser.map((x) => x.v || 0));
   const st = (() => { const raw = mx / 4, p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].map((k) => k * p).find((q) => q >= raw); })();
   const tp = Math.ceil(mx / st) * st, bb = (MW - PL - PR) / Math.max(1, ser.length), yy = (v) => PT + (MH - PT - PB) * (1 - v / tp), ev = Math.max(1, Math.ceil(ser.length / 10));
