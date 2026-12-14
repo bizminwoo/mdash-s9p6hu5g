@@ -1,4 +1,4 @@
-// [개선안-적용됨] 2026-12-14 민우님 승인: 영업용 수정(한 줄 요약·집중 마케팅 이후·신곡 첫 30일·다른 사례·진행 순서·질문)
+// [개선안-적용됨] [12/14 기간 11/30까지] 2026-12-14 민우님 승인: 영업용 수정(한 줄 요약·집중 마케팅 이후·신곡 첫 30일·다른 사례·진행 순서·질문)
 // 미팅용 사례 페이지 — 2026-10-27 민우님: "데일리 스밍이 낮은 곡을 인접권 구매해서 내가 마케팅해서 이렇게 올랐다"를 보여주기.
 // 카디코기 인접권 인수곡 11곡만(신곡 「바보야」는 인수곡이 아니라 제외). 아티스트·곡명은 가명으로만 표기, 유튜브 링크·발매일·수익·지분 절대 넣지 않음.
 // 광고 집행일(adFrom~adTo)의 조회수는 유료 노출이 섞이므로 그 곡의 그날 증가분을 통째로 뺀다 (가장 보수적인 계산).
@@ -9,7 +9,8 @@ import { fileURLToPath } from "node:url";
 
 const DIR = "case-a-p3x8v2";
 const ACQ = "2026-09-01";   // 인접권 정리(8/31) 다음 날 = 마케팅 시작
-const END = "2026-10-21";   // 2026-10-27 민우님: "가파르게 떨어지는 건 빼고 10/21까지만" — 이 날짜까지만 보여준다
+const END = "2026-11-30";   // 2026-12-14 민우님: "조회수 11월말까지로 레인지 넓혀줘" (예전 10/21) — 날짜별 그래프·누적·인수 후 늘어난 조회수는 여기까지
+const PEAK_END = "2026-10-21";   // '집중 마케팅 한 달'(9/22~10/21) 숫자·곡별 카드는 그대로 이 날짜 기준
 // 가명: 원래 곡 → 표시 이름 (순서 = 카드 순서)
 const ALIAS = [
   ["-rFw4j4aqg0", "Track A"], ["GAYhdUa2-q4", "Track B"], ["HC61q5FWciY", "Track C"], ["xZKpKdsJO2k", "Track D"],
@@ -57,8 +58,9 @@ const avgOver = (id, from, to) => {
   for (let d = from; d <= to; d = nextDay(d)) { const v = daily(id, d); if (v != null) { s += v; n++; } }
   return n ? s / n : null;
 };
-const yest = END < today ? END : addDays(today, -1);
-const r30 = addDays(yest, -29), r7 = addDays(yest, -6);
+const last = END < today ? END : addDays(today, -1);   // 그래프·누적의 마지막 날
+const yest = PEAK_END < last ? PEAK_END : last;   // 집중 마케팅 한 달의 마지막 날
+const r30 = addDays(yest, -29), r7 = addDays(last, -6);
 
 // 기간별 전곡 하루 평균 (광고일·빈 날 제외 → 곡마다 평균 낸 뒤 더함)
 const sumAvg = (from, to) => ids.reduce((a, id) => a + (avgOver(id, from, to) || 0), 0);
@@ -66,8 +68,9 @@ const beforeTotal = ids.reduce((a, id) => a + before(id).v, 0);
 const periods = [
   { l: "인수 전", sub: "발매~인수 평균", v: beforeTotal, pre: true },
   { l: "9월", sub: "인수 첫 달", v: sumAvg("2026-09-01", "2026-09-30") },
-  { l: "10월", sub: `10/1~${md(yest)}`, v: sumAvg("2026-10-01", yest) },
-  { l: "마지막 7일", sub: `${md(r7)}~${md(yest)}`, v: sumAvg(r7, yest) },
+  { l: "10월", sub: "10/1~10/31", v: sumAvg("2026-10-01", "2026-10-31") },
+  { l: "11월", sub: `11/1~${md(last)}`, v: sumAvg("2026-11-01", last) },
+  { l: "마지막 7일", sub: `${md(r7)}~${md(last)}`, v: sumAvg(r7, last) },
 ];
 const recent30 = sumAvg(r30, yest);
 const atAcqTotal = ids.reduce((a, id) => a + before(id).atAcq, 0);
@@ -204,13 +207,13 @@ const page = (v) => `<!doctype html>
   .note { color:var(--muted); font-size:12px; margin-top:14px; line-height:1.8; }
 </style></head><body><div class="page">
 <h1>${v.h1}</h1>
-<div class="sub">${esc(ARTIST)} 기존 발매곡 ${ids.length}곡 · 발매 후 하루 스트리밍이 낮던 곡의 인접권을 인수해 직접 마케팅<br>유튜브뮤직 기준 · 인수(${md(ACQ)})부터 ${md(yest)}까지 · 아티스트·곡명은 가명</div>
+<div class="sub">${esc(ARTIST)} 기존 발매곡 ${ids.length}곡 · 발매 후 하루 스트리밍이 낮던 곡의 인접권을 인수해 직접 마케팅<br>유튜브뮤직 기준 · 인수(${md(ACQ)})부터 ${md(last)}까지 · 아티스트·곡명은 가명</div>
 ${v.intro}
 <div class="tiles">
 ${tile("인수 전 하루 평균 (전곡)", nf.format(Math.round(beforeTotal)) + "회", "발매~인수 기간 평균")}
 ${tile(`${md(r30)}~${md(yest)} 하루 평균 (전곡)`, nf.format(Math.round(recent30)) + "회", `${md(r30)}~${md(yest)}`)}
 ${tile("변화", mult(recent30, beforeTotal) + "배", `인수 전 대비 ${md(r30)}~${md(yest)}`, "up")}
-${tile("인수 후 늘어난 조회수", "+" + nf.format(gained) + "회", `${md(yest)}까지 · 인수 시점 누적 ${nf.format(atAcqTotal)}회`)}
+${tile("인수 후 늘어난 조회수", "+" + nf.format(gained) + "회", `${md(last)}까지 · 인수 시점 누적 ${nf.format(atAcqTotal)}회`)}
 </div>
 <div class="card"><h2>기간별 하루 평균 조회수 (전곡 합계)</h2><svg viewBox="0 0 ${PW} ${PH}">${psvg}</svg></div>
 <div class="card"><h2>날짜별 하루 조회수 (전곡 합계)</h2><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="날짜별 하루 조회수">${svg}</svg><div id="tip"></div></div>
@@ -405,7 +408,7 @@ const PAGES = [
     h1: "🎤 잠들어 있던 내 곡, 다시 깨워 드립니다 — 늘어난 저작권·실연권 수입과 인지도는 아티스트 몫",   // 2026-10-27 민우님: "넘기고" 단어 별로
     intro: hero + box("제안 구조", [
       ["아티스트가 가져가는 것", `<b>저작권 + 실연권 수입</b>은 그대로 아티스트 몫<br>스트리밍이 늘어난 만큼 함께 늘어납니다`],
-      ["인지도", `누적 조회수 <b>${nf.format(atAcqTotal)}회 → ${nf.format(cumNow)}회</b><br>${md(yest)} 기준`],
+      ["인지도", `누적 조회수 <b>${nf.format(atAcqTotal)}회 → ${nf.format(cumNow)}회</b><br>${md(last)} 기준`],
       ["저희가 하는 것", `인접권 인수 후<br><b>마케팅 기획·집행·비용</b>을 직접 맡습니다`],
       // 2026-10-27 민우님: "이후 추가 발매 건에 대한 인접권을 내가 7 너가 3으로 나눈다"
       ["그다음", `<b>신곡 추가 발매</b>까지 함께<br>신곡은 저작권·실연권 + <b>인접권 30%(5년)</b>도 아티스트 몫`],   // 2026-10-27 민우님: 30%는 5년 배분, 5년 뒤 월 10만 원 미만이면 매입
