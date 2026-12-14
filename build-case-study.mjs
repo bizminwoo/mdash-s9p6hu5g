@@ -10,7 +10,8 @@ import { fileURLToPath } from "node:url";
 const DIR = "case-a-p3x8v2";
 const ACQ = "2026-09-01";   // 인접권 정리(8/31) 다음 날 = 마케팅 시작
 const END = "2026-11-30";   // 2026-12-14 민우님: "조회수 11월말까지로 레인지 넓혀줘" (예전 10/21) — 날짜별 그래프·누적·인수 후 늘어난 조회수는 여기까지
-const PEAK_END = "2026-10-21";   // '집중 마케팅 한 달'(9/22~10/21) 숫자·곡별 카드는 그대로 이 날짜 기준
+const PEAK_END = "2026-10-21";
+const CHART_END = "2026-11-10";   // 12/14 민우님 "뒷단은 잘라줘" — 날짜별 그래프·곡별 작은 그래프는 여기까지   // '집중 마케팅 한 달'(9/22~10/21) 숫자·곡별 카드는 그대로 이 날짜 기준
 // 가명: 원래 곡 → 표시 이름 (순서 = 카드 순서)
 const ALIAS = [
   ["-rFw4j4aqg0", "Track A"], ["GAYhdUa2-q4", "Track B"], ["HC61q5FWciY", "Track C"], ["xZKpKdsJO2k", "Track D"],
@@ -70,7 +71,6 @@ const periods = [
   { l: "9월", sub: "인수 첫 달", v: sumAvg("2026-09-01", "2026-09-30") },
   { l: "10월", sub: "10/1~10/31", v: sumAvg("2026-10-01", "2026-10-31") },
   { l: "11월", sub: `11/1~${md(last)}`, v: sumAvg("2026-11-01", last) },
-  { l: "마지막 7일", sub: `${md(r7)}~${md(last)}`, v: sumAvg(r7, last) },
 ];
 const recent30 = sumAvg(r30, yest);
 const atAcqTotal = ids.reduce((a, id) => a + before(id).atAcq, 0);
@@ -80,11 +80,11 @@ const gained = ids.reduce((a, id) => { let s = 0; for (let d = firstOf(id); d < 
 // ── [개선안] END 제한 없는 값: 집중 마케팅 이후 ~ 어제
 const dailyAll = (id, d) => { if (d >= today || isAd(id, d)) return null; const a = byDate[d]?.stats?.[id]?.views, b = byDate[nextDay(d)]?.stats?.[id]?.views; return a == null || b == null ? null : Math.max(0, b - a); };
 const avgAll = (id, from, to) => { let s = 0, n = 0; for (let d = from; d <= to; d = nextDay(d)) { const v = dailyAll(id, d); if (v != null) { s += v; n++; } } return n ? s / n : null; };
-const realYest = addDays(today, -1), l30 = addDays(realYest, -29);
+const realYest = last, l30 = addDays(realYest, -29);   // 12/14 민우님: 11/30 데이터를 마지막 기준으로
 const late30 = ids.reduce((a, id) => a + (avgAll(id, l30, realYest) || 0), 0);
-const lastView = (id) => { for (let i = allDates.length - 1; i >= 0; i--) { const v = byDate[allDates[i]].stats?.[id]?.views; if (v != null) return v; } return 0; };
+const lastView = (id) => { for (let d = nextDay(last); d >= (firstOf(id) || d); d = addDays(d, -1)) { const v = byDate[d]?.stats?.[id]?.views; if (v != null) return v; if (d < "2026-08-01") break; } return 0; };   // 11/30 끝(12/1 0시) 누적
 const cumToday = ids.reduce((a, id) => a + lastView(id), 0);
-const gainedAll = ids.reduce((a, id) => { let x = 0; for (let d = firstOf(id); d < today; d = nextDay(d)) x += dailyAll(id, d) || 0; return a + x; }, 0);
+const gainedAll = ids.reduce((a, id) => { let x = 0; for (let d = firstOf(id); d <= last; d = nextDay(d)) x += dailyAll(id, d) || 0; return a + x; }, 0);
 // ── 기간 비교 막대 (가로)
 const PW = 960, rowH = 46, PH = periods.length * rowH + 10, LBL = 150;
 const pmax = Math.max(...periods.map((p) => p.v));
@@ -97,7 +97,7 @@ periods.forEach((p, i) => {
 });
 
 // ── 일별 막대 (전곡 합계, 광고일은 그 곡만 빠짐)
-const days = []; for (let d = allDates.find((d) => ids.some((id) => byDate[d].stats?.[id])); d < today && d <= END; d = nextDay(d)) days.push(d);
+const days = []; for (let d = allDates.find((d) => ids.some((id) => byDate[d].stats?.[id])); d < today && d <= CHART_END; d = nextDay(d)) days.push(d);
 const series = days.map((d) => { let v = 0, any = false; for (const id of ids) { const n = daily(id, d); if (n != null) { v += n; any = true; } } return { d, v: any ? v : null }; });
 const W = 960, H = 280, PL = 56, PR = 12, PT = 22, PB = 34;
 const maxV = Math.max(1, ...series.map((x) => x.v || 0));
@@ -117,8 +117,8 @@ series.forEach((x, i) => {
 svg += `<line x1="${PL}" x2="${W - PR}" y1="${y(0)}" y2="${y(0)}" class="base"/>`;
 
 // ── 곡별 카드
-const cards = ALIAS.map(([id, nm]) => ({ id, nm, b: before(id).v, a: avgOver(id, r30, yest) || 0 }))
-  .sort((p, q) => q.a - p.a).map(({ id, nm, b, a }) => {
+const cards = ALIAS.map(([id, nm]) => ({ id, nm, b: before(id).v, m1: avgOver(id, "2026-09-01", "2026-09-30") || 0, a: avgOver(id, "2026-10-01", "2026-10-31") || 0 }))   // 12/14 민우님: 날짜 대신 '인수 후 1달·2달'
+  .sort((p, q) => q.a - p.a).map(({ id, nm, b, m1, a }) => {
     const ser = days.map((d) => ({ d, v: daily(id, d) }));
     const MW = 300, MH = 70, mx = Math.max(1, b, ...ser.map((x) => x.v || 0)), bb = MW / ser.length;
     const ix = ser.findIndex((x) => x.d >= ACQ);
@@ -130,7 +130,7 @@ const cards = ALIAS.map(([id, nm]) => ({ id, nm, b: before(id).v, a: avgOver(id,
     m += `</svg>`;
     const x = mult(a, b);
     return `<div class="scard"><div class="sh">${esc(nm)} <span class="ar">${esc(ARTIST)}</span></div>
-<div class="sk"><div><div class="kl">인수 전 하루</div><div class="kv dim">${nf.format(Math.round(b))}</div></div><div><div class="kl">${md(r30)}~${md(yest)} 하루</div><div class="kv">${nf.format(Math.round(a))}</div></div><div><div class="kl">변화</div><div class="kv up">${x == null ? "—" : x + "배"}</div></div></div>
+<div class="sk" style="grid-template-columns:repeat(4,1fr)"><div><div class="kl">인수 전 하루</div><div class="kv dim">${nf.format(Math.round(b))}</div></div><div><div class="kl">인수 1달째</div><div class="kv">${nf.format(Math.round(m1))}</div></div><div><div class="kl">인수 2달째</div><div class="kv">${nf.format(Math.round(a))}</div></div><div><div class="kl">변화</div><div class="kv up">${x == null ? "—" : x + "배"}</div></div></div>
 ${m}<div class="ml">하루 조회수 · 점선 = 인수 전 평균 · 세로선 = 인수 시점</div></div>`;
   }).join("");
 
@@ -169,9 +169,9 @@ const afterCard = `<h3>📌 집중 마케팅 이후 — 지금은?</h3>
 ${tile("인수 전 하루 평균", nf.format(Math.round(beforeTotal)) + "회", "발매~인수 기간 평균")}
 ${tile("집중 마케팅 기간", nf.format(Math.round(recent30)) + "회", `${md(r30)}~${md(yest)} · 인수 전의 ${mult(recent30, beforeTotal)}배`)}
 ${tile("최근 30일 하루 평균", nf.format(Math.round(late30)) + "회", `${md(l30)}~${md(realYest)} · 인수 전의 ${mult(late30, beforeTotal)}배`, "up")}
-${tile("누적 조회수", nf.format(cumToday) + "회", `인수 시점 ${nf.format(atAcqTotal)}회 → 지금`)}
+${tile("누적 조회수", nf.format(atAcqTotal + gainedAll) + "회", `인수 시점 ${nf.format(atAcqTotal)}회 → ${md(last)}`)}
 </div>
-<div class="card"><div class="pb" style="padding:2px 2px 8px">집중 마케팅 기간이 지나면 스트리밍은 내려옵니다. 그래도 <b class="upc">인수 전의 ${mult(late30, beforeTotal)}배 수준</b>이 이어지고 있고, 인수 후 지금까지 아티스트 몫(실연권+저작권)으로 쌓인 금액은 <b>약 ${man(gainedAll * RATE_CP)}</b>(추정)입니다.<br>그래서 저희는 한 번 올리고 끝내지 않고, <b>신곡을 계속 함께 발매합니다.</b></div></div>`;
+<div class="card"><div class="pb" style="padding:2px 2px 8px">집중 마케팅 기간이 지나면 스트리밍은 내려옵니다. 그래도 <b class="upc">인수 전의 ${mult(late30, beforeTotal)}배 수준</b>이 이어지고 있고, 인수 후 ${md(last)}까지 아티스트 몫(실연권+저작권)으로 쌓인 금액은 <b>약 ${man(gainedAll * RATE_CP)}</b>(추정)입니다.<br>그래서 저희는 한 번 올리고 끝내지 않고, <b>신곡을 계속 함께 발매합니다.</b></div></div>`;
 const page = (v) => `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -211,15 +211,15 @@ const page = (v) => `<!doctype html>
 ${v.intro}
 <div class="tiles">
 ${tile("인수 전 하루 평균 (전곡)", nf.format(Math.round(beforeTotal)) + "회", "발매~인수 기간 평균")}
-${tile(`${md(r30)}~${md(yest)} 하루 평균 (전곡)`, nf.format(Math.round(recent30)) + "회", `${md(r30)}~${md(yest)}`)}
+${tile("집중 마케팅 한 달 하루 평균 (전곡)", nf.format(Math.round(recent30)) + "회", `${md(r30)}~${md(yest)}`)}
 ${tile("변화", mult(recent30, beforeTotal) + "배", `인수 전 대비 ${md(r30)}~${md(yest)}`, "up")}
 ${tile("인수 후 늘어난 조회수", "+" + nf.format(gained) + "회", `${md(last)}까지 · 인수 시점 누적 ${nf.format(atAcqTotal)}회`)}
 </div>
 <div class="card"><h2>기간별 하루 평균 조회수 (전곡 합계)</h2><svg viewBox="0 0 ${PW} ${PH}">${psvg}</svg></div>
 <div class="card"><h2>날짜별 하루 조회수 (전곡 합계)</h2><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="날짜별 하루 조회수">${svg}</svg><div id="tip"></div></div>
-<h3>곡별 변화 (${md(r30)}~${md(yest)} 하루 평균이 높은 순)</h3>
+<h3>곡별 변화 (하루 평균 · 인수 2달째가 높은 순)</h3>
 <div class="sgrid">${cards}</div>
-${v.money}
+${String(v.money).replace("__TERMS__", v.terms || "")}
 <div class="note">· 하루 조회수 = 유튜브 아트트랙 조회수의 하루 증가분(그날 0시 → 다음날 0시).<br>
 · 인수 전 평균 = 발매일부터 인수 시점까지의 누적 조회수 ÷ 일수. 인수 직전 실제 하루 조회수는 이보다 더 낮았습니다(인수 직전 하루 측정값: 전곡 ${nf.format(byDate["2026-08-28"] && byDate["2026-08-29"] ? ids.reduce((a, id) => a + ((byDate["2026-08-29"].stats[id]?.views ?? 0) - (byDate["2026-08-28"].stats[id]?.views ?? byDate["2026-08-29"].stats[id]?.views ?? 0)), 0) : 0)}회).<br>
 · 날짜별 그래프에서 막대가 없는 날은 집계 기록이 빠진 날입니다.<br>
@@ -374,12 +374,29 @@ const cP = caseOf("blQPNauonCs"), cQ = caseOf("5P80lmi1dqQ"), cM = caseOf("Nf9Ni
 const oldId = "by6TSMwKpOs", oldB = before(oldId).v, oldR = sumAll(oldId, l30, realYest), oldTot = sumAll(oldId, firstOf(oldId), realYest);
 const ccard = (name, who, kv, note) => `<div class="scard"><div class="sh">${name} <span class="ar">${who}</span></div><div class="sk">${kv.map(([l, v, c]) => `<div><div class="kl">${l}</div><div class="kv ${c || ""}">${v}</div></div>`).join("")}</div><div class="ml">${note}</div></div>`;
 const nfr = (v) => nf.format(Math.round(v));
+// 12/14 민우님 "다른 사례도 더 자세하게" — 사례마다 월별 하루 평균·최고 하루·11/30까지 누적·작은 그래프
+const MONTHS = [["9월", "2026-09-01", "2026-09-30"], ["10월", "2026-10-01", "2026-10-31"], ["11월", "2026-11-01", "2026-11-30"]];
+const caseMini = (id, from) => { const ser = []; for (let d = from; d <= last; d = nextDay(d)) ser.push({ d, v: dailyAll(id, d) });
+  const MW = 300, MH = 60, mx = Math.max(1, ...ser.map((x) => x.v || 0)), bb = MW / Math.max(1, ser.length);
+  let m = `<svg viewBox="0 0 ${MW} ${MH + 2}" class="mini" style="height:62px">`;
+  ser.forEach((x, i) => { if (x.v > 0) { const h = Math.max(1, MH * x.v / mx); m += `<rect class="bar" x="${i * bb + 0.3}" y="${MH - h}" width="${Math.max(1, bb - 0.6)}" height="${h}" rx="1"><title>${md(x.d)} ${nf.format(x.v)}회</title></rect>`; } });
+  return m + "</svg>"; };
+const detailCase = (name, who, id, from, kv, story) => {
+  const peak = (() => { let b = { v: 0, d: from }; for (let d = from; d <= last; d = nextDay(d)) { const v = dailyAll(id, d); if (v != null && v > b.v) b = { v, d }; } return b; })();
+  const mon = MONTHS.filter(([, f, t]) => t >= from).map(([l, f, t]) => { const a = avgAll(id, f < from ? from : f, t); return a == null ? null : `${l} ${nfr(a)}회`; }).filter(Boolean).join(" · ");
+  return `<div class="scard"><div class="sh">${name} <span class="ar">${who}</span></div>
+<div class="sk">${kv.map(([l, v, c]) => `<div><div class="kl">${l}</div><div class="kv ${c || ""}">${v}</div></div>`).join("")}</div>
+${caseMini(id, from)}
+<div class="ml">하루 평균 · ${mon}</div>
+<div class="ml">최고 하루 ${nfr(peak.v)}회 (${md(peak.d)})</div>
+<div class="pb" style="font-size:12.5px;margin-top:8px;line-height:1.6">${story}</div></div>`; };
+const fN = (c) => (c.f.n >= 30 ? "첫 30일" : `첫 ${c.f.n}일`);
 const moreCases = `<h3>📚 다른 사례 — 함께 낸 신곡과, 다시 살아난 곡</h3>
 <div class="sgrid">
-${ccard("신곡 Track P", "프로듀서 팀 S · 9월 발매", [["첫 30일", nfr(cP.f.x) + "회"], ["최근 30일 하루", nfr(cP.r.avg) + "회", "up"], ["지금까지", nfr(cP.tot.x) + "회"]], "발매 세 달째에도 하루 수천 회가 이어지는 곡")}
-${ccard("신곡 Track Q", "프로듀서 팀 S · 11월 발매", [["첫 30일", nfr(cQ.f.x) + "회"], ["최근 30일 하루", nfr(cQ.r.avg) + "회", "up"], ["지금까지", nfr(cQ.tot.x) + "회"]], `첫 달에만 ${nfr(cQ.f.x / 10000)}만 회`)}
-${ccard("Track R", "프로듀서 팀 S · 발매 1년 지난 곡", [["마케팅 전 하루", nfr(oldB) + "회", "dim"], ["최근 30일 하루", nfr(oldR.avg) + "회", "up"], ["변화", nf.format(Math.round(oldR.avg / oldB / 100) * 100) + "배", "up"]], "발매 후 1년 가까이 잠들어 있던 곡")}
-${ccard("두 번째 신곡 Track M", `${esc(ARTIST)} · 11월 발매`, [[`첫 ${cM.f.n}일`, nfr(cM.f.x) + "회"], ["하루 평균", nfr(cM.f.avg) + "회", "up"], ["", ""]], "첫 신곡 한 달 뒤 이어서 발매")}
+${detailCase("신곡 Track P", "프로듀서 팀 S · 9월 발매", "blQPNauonCs", cP.st, [[fN(cP), nfr(cP.f.x) + "회"], ["11월 하루", nfr(cP.r.avg) + "회", "up"], [`${md(last)}까지 누적`, nfr(cP.tot.x) + "회"]], "발매 첫 달에 14만 회를 넘긴 뒤, <b>발매 석 달째인 11월에도 하루 수천 회</b>가 꾸준히 이어지고 있습니다.")}
+${detailCase("신곡 Track Q", "프로듀서 팀 S · 11월 발매", "5P80lmi1dqQ", cQ.st, [[fN(cQ), nfr(cQ.f.x) + "회", "up"], ["11월 하루", nfr(cQ.r.avg) + "회", "up"], [`${md(last)}까지 누적`, nfr(cQ.tot.x) + "회"]], `발매하자마자 <b>${fN(cQ)}에만 ${nfr(cQ.f.x / 10000)}만 회</b>. 지금 가장 빠르게 크고 있는 곡입니다.`)}
+${detailCase("Track R", "프로듀서 팀 S · 발매 1년 지난 곡", oldId, "2026-09-01", [["마케팅 전 하루", nfr(oldB) + "회", "dim"], ["11월 하루", nfr(oldR.avg) + "회", "up"], ["변화", nf.format(Math.round(oldR.avg / oldB / 100) * 100) + "배", "up"]], "발매 후 1년 가까이 <b>하루 몇 회</b>에 머물던 곡입니다. 마케팅 후 <b>하루 수천 회</b>로 올라와 지금까지 유지되고 있습니다. '잠든 곡 깨우기'의 대표 사례입니다.")}
+${detailCase("두 번째 신곡 Track M", `${esc(ARTIST)} · 11월 발매`, "Nf9NiNUPisE", cM.st, [[`첫 ${cM.f.n}일`, nfr(cM.f.x) + "회"], ["하루 평균", nfr(cM.f.avg) + "회", "up"], [`${md(last)}까지 누적`, nfr(cM.tot.x) + "회"]], "위 사례와 같은 아티스트의 두 번째 신곡입니다. 첫 신곡 한 달 뒤 이어서 냈고, <b>기존 곡이 살아난 효과가 신곡으로 이어지는</b> 흐름을 보여 줍니다.")}
 </div>
 <div class="ml" style="margin:-6px 0 14px">공동 제작 파트너와 함께 낸 곡들입니다. 곡마다 결과는 다르며, 잘된 사례를 모았습니다.</div>`;
 console.log(JSON.stringify({ P: [cP.f.x, Math.round(cP.r.avg), cP.tot.x], Q: [cQ.f.x, Math.round(cQ.r.avg), cQ.tot.x], R: [Math.round(oldB), Math.round(oldR.avg), oldTot.x], M: [cM.f.n, cM.f.x, Math.round(cM.f.avg)] }));
@@ -406,14 +423,16 @@ const PAGES = [
   { dir: DIR, // 아티스트용
     title: "제안 · 인접권 인수 + 마케팅",
     h1: "🎤 잠들어 있던 내 곡, 다시 깨워 드립니다 — 늘어난 저작권·실연권 수입과 인지도는 아티스트 몫",   // 2026-10-27 민우님: "넘기고" 단어 별로
-    intro: hero + box("제안 구조", [
+    intro: hero,   // 12/14 민우님: 결과 먼저, 조건은 뒤로
+    terms: box("🤝 제안 구조", [
       ["아티스트가 가져가는 것", `<b>저작권 + 실연권 수입</b>은 그대로 아티스트 몫<br>스트리밍이 늘어난 만큼 함께 늘어납니다`],
       ["인지도", `누적 조회수 <b>${nf.format(atAcqTotal)}회 → ${nf.format(cumNow)}회</b><br>${md(last)} 기준`],
       ["저희가 하는 것", `인접권 인수 후<br><b>마케팅 기획·집행·비용</b>을 직접 맡습니다`],
       // 2026-10-27 민우님: "이후 추가 발매 건에 대한 인접권을 내가 7 너가 3으로 나눈다"
       ["그다음", `<b>신곡 추가 발매</b>까지 함께<br>신곡은 저작권·실연권 + <b>인접권 30%(5년)</b>도 아티스트 몫`],   // 2026-10-27 민우님: 30%는 5년 배분, 5년 뒤 월 10만 원 미만이면 매입
     ]),
-    money: moneyCard + afterCard + newArtist + moreCases + closing,
+    money: box("🛠 어떻게 했나요", [["인접권 인수", "발매 후 묻혀 있던 곡의 <b>인접권을 저희가 인수</b>했습니다"], ["집중 마케팅", "마케팅 <b>기획·집행·비용을 전부 저희가</b> 맡았습니다"], ["신곡도 함께", "기존 곡이 살아난 흐름을 이어 <b>같은 아티스트와 신곡을 계속 발매</b>합니다"]])
+      + moneyCard + afterCard + newArtist + moreCases + "__TERMS__" + closing,
     moneyNote: `· 수익 = 하루 조회수 × 30일 × 스트림당 단가(인수 전 인접권 ${RATE_NB}원 · 실연권+저작권 ${RATE_CP.toFixed(2)}원).<br>· 실연권+저작권 금액은 국내 음원 스트리밍 배분 비율(제작자 48.25% · 저작권자 10.5% · 실연자 6.25%)로 환산한 <b>추정치</b>입니다. 유튜브뮤직은 별도 계약으로 정산돼 실제 금액은 다를 수 있습니다.` },
   { dir: "case-b-r7m4k1", // 유통사용
     title: "사례 · 저활성 카탈로그 재활성화",
