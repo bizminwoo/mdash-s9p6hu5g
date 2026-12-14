@@ -29,7 +29,6 @@ fetch-spotify.mjs      스포티파이 인기도 수집(보류 — 어디서도 
 test-recent-day-ads.mjs  '최근 하루 광고 차감 검증' 셀 로직 테스트 — `node --test test-recent-day-ads.mjs`
 
 songs.json             내 곡 목록 (필드 설명 아래)
-ai-songs.json          AI 음원 목록 (수집 중단, 파일만 보존)
 competitors.json       경쟁사 곡 (필드 설명 아래)
 marketing.json         마케팅 참고 트랙 {url, title, start, hidden} — 수익/합계 미포함
 experiments.json       구보(구독보장) 캠페인 기록 — 이걸 쓰던 bep.html(마케팅 BEP 페이지)은 2026-09-10 삭제됨. 데이터만 보존
@@ -42,13 +41,11 @@ data/                  수집 데이터 (git으로 관리됨 — 지우면 안 �
   snapshots.json         내 곡: songs / snapshots(날짜별) / current / hourly / hourlyMin
   trending.json          경쟁사: videos / snapshots / chartDates / chartCurrent / current / hourlyViews·Likes·Comments(+Min)
                          / chartFetchedAt·chartSource(차트를 실제로 얻은 시각·경로, 2026-12-07 추가)
-  ai-snapshots.json      AI 음원 (수집 중단, 보존)
   recent-day-ad-verification.json  최근 하루 광고 차감 검증 자료 (index 의 해당 셀 전용)
   new-releases.json      detect-releases.mjs 의 신곡 감지 기록
   prodcost.json          음원 제작비 현황 데이터 (prodcost.html 이 읽음)
   spotify.json           (보류)
 index.html / trending.html / detail.html   수집 때마다 다시 만들어지는 페이지
-ai.html                마지막으로 만들어진 채 남아 있는 파일 (탭에는 없음, 더 갱신 안 됨)
 prodcost.html          💿 음원 제작비 현황 — 정적 페이지 (data/prodcost.json)
 proposal.html          🎤 아티스트 제안 — build-case-study.mjs 가 생성
 funds.html             💼 자금 현황 (별도 문서에서 생성됨 — 자금 데이터 갱신은 사용자만)
@@ -226,8 +223,7 @@ non-fast-forward로 조용히 실패해 웹이 몇 시간씩 멈춘 사고가 �
 
 ## 보류/주의
 
-- **AI 음원 대시보드**: 2026-12-07 민우님 지시로 수집·ai.html 생성 중단. fetch.mjs 의 `// await buildAi(renderOnly, tpl);`
-  한 줄 주석만 풀면 다시 켜진다. buildAi 함수, ai-songs.json, data/ai-snapshots.json, ai.html 은 남겨 두었다. 탭(nav.mjs)에는 없다.
+- **AI 음원 대시보드(종이별)**: 2026-12-07 수집 중단 → **2026-12-14 민우님 지시로 삭제**(ai.html, ai-songs.json, data/ai-snapshots.json). 복구가 필요하면 git 기록(삭제 직전 커밋)에서 꺼낸다. fetch.mjs 의 buildAi 함수는 죽은 코드.
 - **스포티파이 인기도**: 사용자가 안 쓰기로 함 — UI·워크플로·페이지 주입에서 모두 제거됨.
   fetch-spotify.mjs 와 data/spotify.json 만 남아 있다 (스포티파이 정책상 앱 소유 계정에 프리미엄 필요했음).
   재개하려면: 프리미엄 계정으로 시크릿 2개 등록 + 워크플로에 실행 추가 + 템플릿에 컬럼·주입 복원.

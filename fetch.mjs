@@ -295,8 +295,8 @@ async function main() {
     title: "내 음원 대시보드 · 유튜브뮤직",
   }));
 
-  // ai.html (AI 음원 대시보드) 수집·생성은 2026-12-07 민우님 지시로 중단 — 다시 켜려면 아래 한 줄의 주석만 풀면 된다.
-  // (buildAi 함수, ai-songs.json, data/ai-snapshots.json, 기존 ai.html 파일은 그대로 남겨 둠)
+  // ai.html (AI 음원 = 종이별 125곡) 수집·생성은 2026-12-07 중단, 2026-12-14 민우님 지시("종이별 다 삭제")로 ai.html·ai-songs.json·data/ai-snapshots.json 을 지웠다.
+  // buildAi 함수는 남아 있지만 파일이 없어 다시 켜도 동작하지 않는다(복구는 git 기록).
   // await buildAi(renderOnly, tpl);
 
   // 마케팅 BEP 페이지는 2026-09-10 민우님 지시로 삭제됨 (experiments.json 데이터는 보존)
