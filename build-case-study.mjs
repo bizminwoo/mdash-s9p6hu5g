@@ -298,6 +298,7 @@ ${newHead}
 <div class="tiles">
 ${tile(NEW_NAME + " 발매 첫 주 하루 평균", nf.format(Math.round(newAvg)) + "회", `${md(newOrg[0]?.d || yest)}~${md(yest)}`, "up")}
 ${tile("발매 후 첫 30일 조회수", nf.format(nFirst30) + "회", `${md(nStart)}~${md(n30End)} · 실제 기록`)}
+${tile("유튜브 인기 급상승 음악 차트", "23위", "발매 후 차트 진입", "up")}
 </div>
 <div class="tiles">
 ${tile("첫 30일 · 실연권+저작권", man(nFirst30 * RATE_CP), "아티스트 몫")}
@@ -305,10 +306,9 @@ ${tile(`첫 30일 · 인접권 ${ART_NB * 100}%`, man(nFirst30 * RATE_NB * ART_N
 ${tile("신곡 1곡, 첫 달 아티스트 몫", "약 " + man(nFirst30 * (RATE_CP + RATE_NB * ART_NB)), "실연권+저작권 + 인접권 30% · 추정", "up")}
 </div>
 <div class="ml" style="margin:2px 0 10px">첫 달이 지나면 스트리밍은 줄어듭니다(최근 30일 하루 ${nf.format(Math.round(nLate))}회). 그래서 신곡을 꾸준히 이어서 냅니다.</div>
-<div class="card"><h2>📅 신곡 인접권 30%, 이렇게 나눠 드립니다</h2><div class="pgrid">
-<div class="pbox"><div class="ph">1~5년차</div><div class="pb">신곡 인접권 수익의 <b>30%를 5년 동안</b> 아티스트에게 배분합니다</div></div>
-<div class="pbox"><div class="ph">5년 이후</div><div class="pb">아티스트 몫(30%)이 <b>월 10만 원 미만</b>으로 줄어들면<br>그 30%를 저희가 <b>매입</b>합니다</div></div>
-<div class="pbox"><div class="ph">아티스트가 얻는 것</div><div class="pb">5년간 꾸준한 배분 수익 +<br>이후 <b>매각 대금이라는 추가 수익</b></div></div>
+<div class="card"><h2>📅 신곡 인접권 30%는 아티스트 몫</h2><div class="pgrid">
+<div class="pbox"><div class="ph">신곡 인접권</div><div class="pb">신곡 인접권 수익의 <b>30%를 아티스트에게</b> 매달 배분합니다</div></div>
+<div class="pbox"><div class="ph">저작권 · 실연권</div><div class="pb">신곡도 <b>저작권·실연권은 그대로 아티스트 몫</b>입니다</div></div>
 </div></div>
 <div class="card"><h2>${NEW_NAME} 하루 조회수</h2>${newChart}${newNote}</div>`;
 const catFee = { b: monBefore * RATE_NB * FEE, a: monAfter * RATE_NB * FEE }, newFee = newAvg * 30 * RATE_NB * FEE;
@@ -362,7 +362,7 @@ ${stepBox(5, "마케팅 · 계속 발매", "인수한 곡을 마케팅하고, �
 </div></div>
 <div class="card" style="border-color:#2f6b52"><h2>✅ 인수 후에도 유통은 쿼터뮤직 그대로</h2><div class="pb" style="padding:2px 2px 8px">인수한 곡과 이후 발매하는 신곡 모두 <b class="upc">쿼터뮤직 유통을 유지</b>합니다. 곡이 살아날수록 쿼터뮤직 매출로 그대로 이어집니다.</div></div>
 <div class="card"><h2>아티스트에게는 이렇게 제안합니다</h2><div class="pgrid">
-<div class="pbox"><div class="ph">아티스트 몫</div><div class="pb">저작권 · 실연권 수입은 그대로 아티스트에게<br>신곡은 인접권 30%(5년)도 배분</div></div>
+<div class="pbox"><div class="ph">아티스트 몫</div><div class="pb">저작권 · 실연권 수입은 그대로 아티스트에게<br>신곡은 인접권 30%도 배분</div></div>
 <div class="pbox"><div class="ph">마케팅비</div><div class="pb"><b>전액 저희 부담</b> · 제작비로 잡지 않고 바로 정산</div></div>
 <div class="pbox"><div class="ph">역할</div><div class="pb">곡 · 앨범 자켓은 아티스트<br>유통 실무 · 마케팅은 저희</div></div>
 </div></div>
@@ -402,34 +402,47 @@ ${detailCase("두 번째 신곡 Track M", `${esc(ARTIST)} · 11월 발매`, "Nf9
 console.log(JSON.stringify({ P: [cP.f.x, Math.round(cP.r.avg), cP.tot.x], Q: [cQ.f.x, Math.round(cQ.r.avg), cQ.tot.x], R: [Math.round(oldB), Math.round(oldR.avg), oldTot.x], M: [cM.f.n, cM.f.x, Math.round(cM.f.avg)] }));
 const hero = `<div class="card hero"><div class="hl">인접권 수입이 <b>월 ${man(monBefore * RATE_NB)}</b>이던 ${ids.length}곡이</div><div class="hb">집중 마케팅 한 달, 아티스트 몫만 <span class="upc">월 ${man(monAfter * RATE_CP)}</span></div><div class="hs">${md(r30)}~${md(yest)} 기준 · 실연권+저작권 추정 · 마케팅 비용은 전액 저희 부담</div></div>`;
 const faq = (q, a) => `<div class="pbox"><div class="ph">Q. ${q}</div><div class="pb">${a}</div></div>`;
+const stepCard = (n, h, lines) => `<div class="scard"><div class="sh"><span class="ar" style="margin:0 6px 0 0;color:#e8b84a">STEP ${n}</span>${h}</div><div class="pb" style="font-size:13.5px;line-height:1.75">${lines.map((x) => "· " + x).join("<br>")}</div></div>`;
+// 12/14 민우님: 진행 순서를 사례 카드처럼 자세히, '조건 협의'는 '계약 진행'으로, 인수는 전곡 기준, 유통사가 다르면 하나로 모으기, 정산 사이트 맛보기(가안)
+const olRow = (t, a) => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px"><span>${t}</span><b>${a}</b></div>`;
+const olMock = `<div class="scard" style="max-width:520px;margin:0 auto;border-color:#2f6b52">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="color:#5aa9ff;font-size:16px">our label</b><span class="ar">아티스트 화면 · 가안</span></div>
+<div style="display:flex;gap:6px;margin-bottom:12px;font-size:12px"><span style="padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted)">8월 서비스분</span><span style="padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted)">9월 서비스분</span><span style="padding:4px 10px;border-radius:999px;background:#2f6b52;color:#fff">10월 서비스분</span></div>
+<div class="kl">10월 서비스분 정산금</div><div class="kv up" style="font-size:26px;margin:2px 0 4px">○○○,○○○원</div>
+<div class="ml" style="margin-bottom:10px">유통사 정산 1월 · 입금 예정 1월 31일</div>
+${olRow("곡 A", "○○,○○○원")}${olRow("곡 B", "○○,○○○원")}${olRow("곡 C", "○,○○○원")}
+<div class="ml" style="margin-top:8px">곡별 · 플랫폼별 내역, 월별 그래프, 세금계산서 발행 정보, 다음 달 예상 금액(추정)까지 한 화면에서 봅니다.</div>
+<div class="ml">※ 실제 화면을 단순하게 옮긴 가안이며, 금액은 예시입니다.</div></div>`;
 const closing = `<h3>🧭 진행 순서</h3>
-<div class="card"><div class="pgrid">
-${stepBox(1, "곡 확인", "지금 발매돼 있는 곡의 스트리밍과 수입을 함께 확인합니다")}
-${stepBox(2, "조건 협의 · 계약", "인수할 곡과 조건을 정하고 계약합니다")}
-${stepBox(3, "마케팅 시작", "기획·집행·비용 모두 저희가 맡습니다")}
-${stepBox(4, "정산 · 신곡", "매달 정산하고, 다음 신곡을 함께 준비합니다")}
-</div></div>
+<div class="sgrid">
+${stepCard(1, "곡 확인", ["발매된 <b>전곡</b>의 지금 스트리밍과 수입을 함께 확인합니다", "곡마다 어느 유통사에서 얼마가 나오는지 정리해 드립니다"])}
+${stepCard(2, "계약 진행", ["인접권은 <b>발매곡 전곡 기준</b>으로 인수합니다", "저작권·실연권은 그대로 아티스트 몫으로 남깁니다"])}
+${stepCard(3, "유통사 하나로 모으기", ["곡마다 유통사가 다르면 <b>한 곳으로 모으는 작업</b>을 저희가 진행합니다", "이관 절차와 서류 준비는 저희가 맡습니다"])}
+${stepCard(4, "마케팅 시작", ["마케팅 <b>기획·집행·비용은 전부 저희가</b> 맡습니다", "비용은 제작비로 잡지 않습니다"])}
+${stepCard(5, "정산 · 신곡", ["매달 <b>전용 정산 사이트</b>에서 곡별 금액을 직접 확인합니다", "다음 신곡을 함께 준비해 이어서 발매합니다"])}
+</div>
 <h3>🔍 정산은 매달, 전용 사이트에서 직접 확인합니다</h3>
-<div class="card" style="border-color:#2f6b52"><div class="pb" style="padding:2px 2px 8px">신곡 인접권 배분은 매달 <b class="upc">전용 정산 사이트</b>에 곡별 금액과 입금일이 올라옵니다.<br>유통사 정산서 금액 × 계약 비율 그대로, 원 단위까지 직접 확인할 수 있습니다.</div></div>
+<div class="card" style="border-color:#2f6b52"><div class="pb" style="padding:2px 2px 12px">신곡 인접권 배분은 매달 <b class="upc">전용 정산 사이트</b>에 곡별 금액과 입금일이 올라옵니다.<br>유통사 정산서 금액 × 계약 비율 그대로, 원 단위까지 직접 확인할 수 있습니다.</div>
+${olMock}</div>
 <h3>❓ 자주 묻는 질문</h3>
 <div class="card"><div class="pgrid">
 ${faq("제가 내야 하는 비용이 있나요?", "없습니다. 마케팅 기획·집행·비용은 <b>전액 저희가 부담</b>하고, 제작비로 잡아 정산에서 빼지도 않습니다.")}
 ${faq("저작권·실연권은 어떻게 되나요?", "<b>그대로 아티스트 몫</b>입니다. 저희가 인수하는 것은 인접권뿐입니다.")}
-${faq("신곡은 어떤 조건인가요?", `저작권·실연권은 아티스트, 인접권은 저희 ${(1 - ART_NB) * 10} : 아티스트 ${ART_NB * 10}. 아티스트 몫 30%는 5년간 배분합니다.`)}
+${faq("신곡은 어떤 조건인가요?", `저작권·실연권은 아티스트, 인접권은 저희 ${(1 - ART_NB) * 10} : 아티스트 ${ART_NB * 10}. 아티스트 몫 30%는 매달 정산 사이트로 배분합니다.`)}
 ${faq("이 숫자는 어떻게 잰 건가요?", "유튜브 공개 조회수를 매일 0시에 기록한 값입니다. 금액은 모두 추정치로 표시했습니다.")}
 </div></div>
-<div class="card hero"><div class="hb" style="font-size:20px">곡 목록만 알려 주세요</div><div class="hs" style="font-size:13.5px">곡별 현재 스트리밍과, 이 사례 기준 예상 변화를 정리해 드립니다.</div></div>`;
+<div class="card hero"><div class="hb" style="font-size:20px">발매하신 곡 목록만 알려 주세요</div><div class="hs" style="font-size:13.5px">전곡의 지금 스트리밍과, 이 사례 기준으로 예상되는 변화를 정리해 보내 드립니다.</div></div>`;
 const PAGES = [
   { dir: DIR, // 아티스트용
     title: "제안 · 인접권 인수 + 마케팅",
-    h1: "🎤 잠들어 있던 내 곡, 다시 깨워 드립니다 — 늘어난 저작권·실연권 수입과 인지도는 아티스트 몫",   // 2026-10-27 민우님: "넘기고" 단어 별로
+    h1: "🎤 발매 후 묻혀 있던 내 곡, 다시 듣게 만들어 드립니다",   // 12/14 민우님 "제목 좀 바꿔줘"   // 2026-10-27 민우님: "넘기고" 단어 별로
     intro: hero,   // 12/14 민우님: 결과 먼저, 조건은 뒤로
     terms: box("🤝 제안 구조", [
       ["아티스트가 가져가는 것", `<b>저작권 + 실연권 수입</b>은 그대로 아티스트 몫<br>스트리밍이 늘어난 만큼 함께 늘어납니다`],
       ["인지도", `누적 조회수 <b>${nf.format(atAcqTotal)}회 → ${nf.format(cumNow)}회</b><br>${md(last)} 기준`],
-      ["저희가 하는 것", `인접권 인수 후<br><b>마케팅 기획·집행·비용</b>을 직접 맡습니다`],
+      ["저희가 하는 것", `발매곡 <b>전곡의 인접권</b>을 인수하고<br><b>마케팅 기획·집행·비용</b>을 직접 맡습니다`],
       // 2026-10-27 민우님: "이후 추가 발매 건에 대한 인접권을 내가 7 너가 3으로 나눈다"
-      ["그다음", `<b>신곡 추가 발매</b>까지 함께<br>신곡은 저작권·실연권 + <b>인접권 30%(5년)</b>도 아티스트 몫`],   // 2026-10-27 민우님: 30%는 5년 배분, 5년 뒤 월 10만 원 미만이면 매입
+      ["그다음", `<b>신곡 추가 발매</b>까지 함께<br>신곡은 저작권·실연권 + <b>인접권 30%</b>도 아티스트 몫`],   // 12/14 민우님: 5년·매입 조건 삭제
     ]),
     money: box("🛠 어떻게 했나요", [["인접권 인수", "발매 후 묻혀 있던 곡의 <b>인접권을 저희가 인수</b>했습니다"], ["집중 마케팅", "마케팅 <b>기획·집행·비용을 전부 저희가</b> 맡았습니다"], ["신곡도 함께", "기존 곡이 살아난 흐름을 이어 <b>같은 아티스트와 신곡을 계속 발매</b>합니다"]])
       + moneyCard + afterCard + newArtist + moreCases + "__TERMS__" + closing,
