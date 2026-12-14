@@ -1,3 +1,4 @@
+// [개선안-적용됨] 2026-12-14 민우님 승인: 영업용 수정(한 줄 요약·집중 마케팅 이후·신곡 첫 30일·다른 사례·진행 순서·질문)
 // 미팅용 사례 페이지 — 2026-10-27 민우님: "데일리 스밍이 낮은 곡을 인접권 구매해서 내가 마케팅해서 이렇게 올랐다"를 보여주기.
 // 카디코기 인접권 인수곡 11곡만(신곡 「바보야」는 인수곡이 아니라 제외). 아티스트·곡명은 가명으로만 표기, 유튜브 링크·발매일·수익·지분 절대 넣지 않음.
 // 광고 집행일(adFrom~adTo)의 조회수는 유료 노출이 섞이므로 그 곡의 그날 증가분을 통째로 뺀다 (가장 보수적인 계산).
@@ -73,6 +74,14 @@ const atAcqTotal = ids.reduce((a, id) => a + before(id).atAcq, 0);
 // 인수 후 늘어난 실제 조회수 (광고일 제외) 합
 const gained = ids.reduce((a, id) => { let s = 0; for (let d = firstOf(id); d < today; d = nextDay(d)) s += daily(id, d) || 0; return a + s; }, 0);
 
+// ── [개선안] END 제한 없는 값: 집중 마케팅 이후 ~ 어제
+const dailyAll = (id, d) => { if (d >= today || isAd(id, d)) return null; const a = byDate[d]?.stats?.[id]?.views, b = byDate[nextDay(d)]?.stats?.[id]?.views; return a == null || b == null ? null : Math.max(0, b - a); };
+const avgAll = (id, from, to) => { let s = 0, n = 0; for (let d = from; d <= to; d = nextDay(d)) { const v = dailyAll(id, d); if (v != null) { s += v; n++; } } return n ? s / n : null; };
+const realYest = addDays(today, -1), l30 = addDays(realYest, -29);
+const late30 = ids.reduce((a, id) => a + (avgAll(id, l30, realYest) || 0), 0);
+const lastView = (id) => { for (let i = allDates.length - 1; i >= 0; i--) { const v = byDate[allDates[i]].stats?.[id]?.views; if (v != null) return v; } return 0; };
+const cumToday = ids.reduce((a, id) => a + lastView(id), 0);
+const gainedAll = ids.reduce((a, id) => { let x = 0; for (let d = firstOf(id); d < today; d = nextDay(d)) x += dailyAll(id, d) || 0; return a + x; }, 0);
 // ── 기간 비교 막대 (가로)
 const PW = 960, rowH = 46, PH = periods.length * rowH + 10, LBL = 150;
 const pmax = Math.max(...periods.map((p) => p.v));
@@ -146,12 +155,20 @@ moneyRows.forEach(([l, v, sub, cls], i) => {
 const moneyCard = `<h3>💰 수익으로 보면 (한 달 기준)</h3>
 <div class="tiles">
 ${tile("인수 전 인접권 수입", "월 " + man(monBefore * RATE_NB), "인수 전 하루 평균 × 30일")}
-${RATE_CP ? tile("지금 실연권+저작권 (아티스트 몫)", "월 " + man(monAfter * RATE_CP), `${md(r30)}~${md(yest)} 하루 평균 × 30일 · 인수 전 인접권의 ${Math.round(monAfter * RATE_CP / (monBefore * RATE_NB))}배`, "up") : ""}
+${RATE_CP ? tile("집중 마케팅 한 달 · 실연권+저작권 (아티스트 몫)", "월 " + man(monAfter * RATE_CP), `${md(r30)}~${md(yest)} 하루 평균 × 30일 · 인수 전 인접권의 ${Math.round(monAfter * RATE_CP / (monBefore * RATE_NB))}배`, "up") : ""}
 ${tile("인수 전 한 달 스트리밍", nf.format(Math.round(monBefore)) + "회", "인수 전 하루 평균 × 30일")}
-${tile("지금 한 달 스트리밍", nf.format(Math.round(monAfter)) + "회", `${md(r30)}~${md(yest)} 하루 평균 × 30일`, "up")}
+${tile("집중 마케팅 한 달 스트리밍", nf.format(Math.round(monAfter)) + "회", `${md(r30)}~${md(yest)} 하루 평균 × 30일`, "up")}
 </div>
 ${RATE_CP ? `<div class="card"><h2>한 달 수입 비교</h2><svg viewBox="0 0 ${PW} ${MH2}">${msvg}</svg></div>` : ""}`;
 
+const afterCard = `<h3>📌 집중 마케팅 이후 — 지금은?</h3>
+<div class="tiles">
+${tile("인수 전 하루 평균", nf.format(Math.round(beforeTotal)) + "회", "발매~인수 기간 평균")}
+${tile("집중 마케팅 기간", nf.format(Math.round(recent30)) + "회", `${md(r30)}~${md(yest)} · 인수 전의 ${mult(recent30, beforeTotal)}배`)}
+${tile("최근 30일 하루 평균", nf.format(Math.round(late30)) + "회", `${md(l30)}~${md(realYest)} · 인수 전의 ${mult(late30, beforeTotal)}배`, "up")}
+${tile("누적 조회수", nf.format(cumToday) + "회", `인수 시점 ${nf.format(atAcqTotal)}회 → 지금`)}
+</div>
+<div class="card"><div class="pb" style="padding:2px 2px 8px">집중 마케팅 기간이 지나면 스트리밍은 내려옵니다. 그래도 <b class="upc">인수 전의 ${mult(late30, beforeTotal)}배 수준</b>이 이어지고 있고, 인수 후 지금까지 아티스트 몫(실연권+저작권)으로 쌓인 금액은 <b>약 ${man(gainedAll * RATE_CP)}</b>(추정)입니다.<br>그래서 저희는 한 번 올리고 끝내지 않고, <b>신곡을 계속 함께 발매합니다.</b></div></div>`;
 const page = (v) => `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -253,6 +270,9 @@ const newChart = (() => {
   });
   return `<svg viewBox="0 0 ${NW} ${NH}">${s}<line x1="${L}" x2="${NW - Rr}" y1="${yy(0)}" y2="${yy(0)}" class="base"/></svg>`;
 })();
+const nStart = newOrg[0]?.d || newRel, n30End = addDays(nStart, 29);
+let nFirst30 = 0, nDays = 0; for (let d = nStart; d <= n30End; d = nextDay(d)) { const v = dailyAll(NEW_ID, d); if (v != null) { nFirst30 += v; nDays++; } }
+const nLate = avgAll(NEW_ID, l30, realYest) || 0;
 const newHead = `<h3>➕ 인수 후 추가 발매 — 같은 아티스트 신곡</h3>`;
 const newNote = `<div class="ml" style="margin:4px 0 0">하루 조회수 · ${md(newRel)} 발매</div>`;
 // 2026-10-27 민우님: 미팅 흐름·함께 앨범 내는 조건·"마케팅비는 제작비로 안 잡고 바로 정산"을 추가 발매 위에 설명
@@ -273,20 +293,15 @@ const howWork = `<h3>🤝 함께하는 방식</h3>
 const newArtist = `${howWork}
 ${newHead}
 <div class="tiles">
-${tile(NEW_NAME + " 하루 평균", nf.format(Math.round(newAvg)) + "회", `${md(newOrg[0]?.d || yest)}~${md(yest)}`, "up")}
-${tile("쌓인 조회수", nf.format(newSum) + "회", `${md(newOrg[0]?.d || yest)}~${md(yest)}`)}
+${tile(NEW_NAME + " 발매 첫 주 하루 평균", nf.format(Math.round(newAvg)) + "회", `${md(newOrg[0]?.d || yest)}~${md(yest)}`, "up")}
+${tile("발매 후 첫 30일 조회수", nf.format(nFirst30) + "회", `${md(nStart)}~${md(n30End)} · 실제 기록`)}
 </div>
 <div class="tiles">
-${tile("신곡 실연권+저작권", "월 " + man(newAvg * 30 * RATE_CP), "아티스트 몫 · 하루 평균 × 30일")}
-${tile(`신곡 인접권 ${ART_NB * 100}%`, "월 " + man(newAvg * 30 * RATE_NB * ART_NB), `신곡 인접권은 저희 ${(1 - ART_NB) * 10} : 아티스트 ${ART_NB * 10}`)}
-${tile("신곡 1곡으로 아티스트가 받는 돈", "월 " + man(newAvg * 30 * (RATE_CP + RATE_NB * ART_NB)), "실연권+저작권 + 인접권 30% · 추정", "up")}
+${tile("첫 30일 · 실연권+저작권", man(nFirst30 * RATE_CP), "아티스트 몫")}
+${tile(`첫 30일 · 인접권 ${ART_NB * 100}%`, man(nFirst30 * RATE_NB * ART_NB), `신곡 인접권은 저희 ${(1 - ART_NB) * 10} : 아티스트 ${ART_NB * 10}`)}
+${tile("신곡 1곡, 첫 달 아티스트 몫", "약 " + man(nFirst30 * (RATE_CP + RATE_NB * ART_NB)), "실연권+저작권 + 인접권 30% · 추정", "up")}
 </div>
-<div class="ml" style="margin:2px 0 8px">▼ 보수적으로 잡으면 — 신곡 하루 ${nf.format(Math.round(newCons))}회 기준</div>
-<div class="tiles">
-${tile("신곡 실연권+저작권 · 보수적", "월 " + man(newCons * 30 * RATE_CP), "아티스트 몫 · 하루 평균 × 30일")}
-${tile(`신곡 인접권 ${ART_NB * 100}% · 보수적`, "월 " + man(newCons * 30 * RATE_NB * ART_NB), `신곡 인접권은 저희 ${(1 - ART_NB) * 10} : 아티스트 ${ART_NB * 10}`)}
-${tile("신곡 1곡 아티스트 몫 · 보수적", "월 " + man(newCons * 30 * (RATE_CP + RATE_NB * ART_NB)), "실연권+저작권 + 인접권 30% · 추정", "up")}
-</div>
+<div class="ml" style="margin:2px 0 10px">첫 달이 지나면 스트리밍은 줄어듭니다(최근 30일 하루 ${nf.format(Math.round(nLate))}회). 그래서 신곡을 꾸준히 이어서 냅니다.</div>
 <div class="card"><h2>📅 신곡 인접권 30%, 이렇게 나눠 드립니다</h2><div class="pgrid">
 <div class="pbox"><div class="ph">1~5년차</div><div class="pb">신곡 인접권 수익의 <b>30%를 5년 동안</b> 아티스트에게 배분합니다</div></div>
 <div class="pbox"><div class="ph">5년 이후</div><div class="pb">아티스트 몫(30%)이 <b>월 10만 원 미만</b>으로 줄어들면<br>그 30%를 저희가 <b>매입</b>합니다</div></div>
@@ -350,18 +365,52 @@ ${stepBox(5, "마케팅 · 계속 발매", "인수한 곡을 마케팅하고, �
 </div></div>
 <div class="card" style="border-color:#2f6b52"><h2>결과 — 쿼터뮤직 · 아티스트 · 저희 모두 수익이 늘어나는 구조</h2><div class="pb" style="padding:2px 2px 8px">묻혀 있던 곡은 다시 살아나고, 신곡이 나올 때마다 쿼터뮤직의 유통 매출이 계속 쌓입니다.</div></div>`;
 const box =(title, items) => `<div class="card"><h2>${title}</h2><div class="pgrid">${items.map(([h, b]) => `<div class="pbox"><div class="ph">${h}</div><div class="pb">${b}</div></div>`).join("")}</div></div>`;
+const sumAll = (id, from, to) => { let x = 0, n = 0; for (let d = from; d <= to; d = nextDay(d)) { const v = dailyAll(id, d); if (v != null) { x += v; n++; } } return { x, n, avg: n ? x / n : 0 }; };
+const caseOf = (id) => { const g = meta(id), st = g.adTo ? nextDay(g.adTo) : g.release, e30 = addDays(st, 29) < realYest ? addDays(st, 29) : realYest; return { st, e30, f: sumAll(id, st, e30), r: sumAll(id, l30, realYest), tot: sumAll(id, st, realYest) }; };
+const cP = caseOf("blQPNauonCs"), cQ = caseOf("5P80lmi1dqQ"), cM = caseOf("Nf9NiNUPisE");
+const oldId = "by6TSMwKpOs", oldB = before(oldId).v, oldR = sumAll(oldId, l30, realYest), oldTot = sumAll(oldId, firstOf(oldId), realYest);
+const ccard = (name, who, kv, note) => `<div class="scard"><div class="sh">${name} <span class="ar">${who}</span></div><div class="sk">${kv.map(([l, v, c]) => `<div><div class="kl">${l}</div><div class="kv ${c || ""}">${v}</div></div>`).join("")}</div><div class="ml">${note}</div></div>`;
+const nfr = (v) => nf.format(Math.round(v));
+const moreCases = `<h3>📚 다른 사례 — 함께 낸 신곡과, 다시 살아난 곡</h3>
+<div class="sgrid">
+${ccard("신곡 Track P", "프로듀서 팀 S · 9월 발매", [["첫 30일", nfr(cP.f.x) + "회"], ["최근 30일 하루", nfr(cP.r.avg) + "회", "up"], ["지금까지", nfr(cP.tot.x) + "회"]], "발매 세 달째에도 하루 수천 회가 이어지는 곡")}
+${ccard("신곡 Track Q", "프로듀서 팀 S · 11월 발매", [["첫 30일", nfr(cQ.f.x) + "회"], ["최근 30일 하루", nfr(cQ.r.avg) + "회", "up"], ["지금까지", nfr(cQ.tot.x) + "회"]], `첫 달에만 ${nfr(cQ.f.x / 10000)}만 회`)}
+${ccard("Track R", "프로듀서 팀 S · 발매 1년 지난 곡", [["마케팅 전 하루", nfr(oldB) + "회", "dim"], ["최근 30일 하루", nfr(oldR.avg) + "회", "up"], ["변화", nf.format(Math.round(oldR.avg / oldB / 100) * 100) + "배", "up"]], "발매 후 1년 가까이 잠들어 있던 곡")}
+${ccard("두 번째 신곡 Track M", `${esc(ARTIST)} · 11월 발매`, [[`첫 ${cM.f.n}일`, nfr(cM.f.x) + "회"], ["하루 평균", nfr(cM.f.avg) + "회", "up"], ["", ""]], "첫 신곡 한 달 뒤 이어서 발매")}
+</div>
+<div class="ml" style="margin:-6px 0 14px">공동 제작 파트너와 함께 낸 곡들입니다. 곡마다 결과는 다르며, 잘된 사례를 모았습니다.</div>`;
+console.log(JSON.stringify({ P: [cP.f.x, Math.round(cP.r.avg), cP.tot.x], Q: [cQ.f.x, Math.round(cQ.r.avg), cQ.tot.x], R: [Math.round(oldB), Math.round(oldR.avg), oldTot.x], M: [cM.f.n, cM.f.x, Math.round(cM.f.avg)] }));
+const hero = `<div class="card hero"><div class="hl">인접권 수입이 <b>월 ${man(monBefore * RATE_NB)}</b>이던 ${ids.length}곡이</div><div class="hb">집중 마케팅 한 달, 아티스트 몫만 <span class="upc">월 ${man(monAfter * RATE_CP)}</span></div><div class="hs">${md(r30)}~${md(yest)} 기준 · 실연권+저작권 추정 · 마케팅 비용은 전액 저희 부담</div></div>`;
+const faq = (q, a) => `<div class="pbox"><div class="ph">Q. ${q}</div><div class="pb">${a}</div></div>`;
+const closing = `<h3>🧭 진행 순서</h3>
+<div class="card"><div class="pgrid">
+${stepBox(1, "곡 확인", "지금 발매돼 있는 곡의 스트리밍과 수입을 함께 확인합니다")}
+${stepBox(2, "조건 협의 · 계약", "인수할 곡과 조건을 정하고 계약합니다")}
+${stepBox(3, "마케팅 시작", "기획·집행·비용 모두 저희가 맡습니다")}
+${stepBox(4, "정산 · 신곡", "매달 정산하고, 다음 신곡을 함께 준비합니다")}
+</div></div>
+<h3>🔍 정산은 매달, 전용 사이트에서 직접 확인합니다</h3>
+<div class="card" style="border-color:#2f6b52"><div class="pb" style="padding:2px 2px 8px">신곡 인접권 배분은 매달 <b class="upc">전용 정산 사이트</b>에 곡별 금액과 입금일이 올라옵니다.<br>유통사 정산서 금액 × 계약 비율 그대로, 원 단위까지 직접 확인할 수 있습니다.</div></div>
+<h3>❓ 자주 묻는 질문</h3>
+<div class="card"><div class="pgrid">
+${faq("제가 내야 하는 비용이 있나요?", "없습니다. 마케팅 기획·집행·비용은 <b>전액 저희가 부담</b>하고, 제작비로 잡아 정산에서 빼지도 않습니다.")}
+${faq("저작권·실연권은 어떻게 되나요?", "<b>그대로 아티스트 몫</b>입니다. 저희가 인수하는 것은 인접권뿐입니다.")}
+${faq("신곡은 어떤 조건인가요?", `저작권·실연권은 아티스트, 인접권은 저희 ${(1 - ART_NB) * 10} : 아티스트 ${ART_NB * 10}. 아티스트 몫 30%는 5년간 배분합니다.`)}
+${faq("이 숫자는 어떻게 잰 건가요?", "유튜브 공개 조회수를 매일 0시에 기록한 값입니다. 금액은 모두 추정치로 표시했습니다.")}
+</div></div>
+<div class="card hero"><div class="hb" style="font-size:20px">곡 목록만 알려 주세요</div><div class="hs" style="font-size:13.5px">곡별 현재 스트리밍과, 이 사례 기준 예상 변화를 정리해 드립니다.</div></div>`;
 const PAGES = [
   { dir: DIR, // 아티스트용
     title: "제안 · 인접권 인수 + 마케팅",
     h1: "🎤 잠들어 있던 내 곡, 다시 깨워 드립니다 — 늘어난 저작권·실연권 수입과 인지도는 아티스트 몫",   // 2026-10-27 민우님: "넘기고" 단어 별로
-    intro: box("제안 구조", [
+    intro: hero + box("제안 구조", [
       ["아티스트가 가져가는 것", `<b>저작권 + 실연권 수입</b>은 그대로 아티스트 몫<br>스트리밍이 늘어난 만큼 함께 늘어납니다`],
       ["인지도", `누적 조회수 <b>${nf.format(atAcqTotal)}회 → ${nf.format(cumNow)}회</b><br>${md(yest)} 기준`],
       ["저희가 하는 것", `인접권 인수 후<br><b>마케팅 기획·집행·비용</b>을 직접 맡습니다`],
       // 2026-10-27 민우님: "이후 추가 발매 건에 대한 인접권을 내가 7 너가 3으로 나눈다"
       ["그다음", `<b>신곡 추가 발매</b>까지 함께<br>신곡은 저작권·실연권 + <b>인접권 30%(5년)</b>도 아티스트 몫`],   // 2026-10-27 민우님: 30%는 5년 배분, 5년 뒤 월 10만 원 미만이면 매입
     ]),
-    money: moneyCard + newArtist,
+    money: moneyCard + afterCard + newArtist + moreCases + closing,
     moneyNote: `· 수익 = 하루 조회수 × 30일 × 스트림당 단가(인수 전 인접권 ${RATE_NB}원 · 실연권+저작권 ${RATE_CP.toFixed(2)}원).<br>· 실연권+저작권 금액은 국내 음원 스트리밍 배분 비율(제작자 48.25% · 저작권자 10.5% · 실연자 6.25%)로 환산한 <b>추정치</b>입니다. 유튜브뮤직은 별도 계약으로 정산돼 실제 금액은 다를 수 있습니다.` },
   { dir: "case-b-r7m4k1", // 유통사용
     title: "사례 · 저활성 카탈로그 재활성화",
@@ -390,17 +439,7 @@ ${tile("추가 발매 1곡당 더해진 수익", "월 +" + man(newFee), "신곡�
 for (const p of PAGES) {
   const out = join(ROOT, p.dir);
   if (!existsSync(out)) mkdirSync(out);
-  writeFileSync(join(out, "index.html"), page(p).replace("</style>", "  .pgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-bottom:8px; } .pbox { background:#11151c; border:1px solid var(--line); border-radius:10px; padding:12px 14px; } .ph { color:var(--muted); font-size:12px; margin-bottom:6px; } .pb { font-size:14px; line-height:1.6; } .adz { fill:#2a303c; } table.pt { width:100%; border-collapse:collapse; font-size:13.5px; } .pt th, .pt td { text-align:right; padding:9px 12px; border-bottom:1px solid var(--line); white-space:nowrap; } .pt th { color:var(--muted); font-weight:600; font-size:12px; } .pt th:first-child, .pt td.dt { text-align:left; } .upc { color:var(--up); } .calc { display:flex; flex-wrap:wrap; gap:14px 28px; align-items:center; margin:16px 0 8px; padding:14px; background:#11151c; border:1px solid var(--line); border-radius:10px; font-size:13.5px; } .calc input { vertical-align:middle; margin:0 8px; width:160px; } .cres { font-size:14px; } .cres b { font-size:20px; color:var(--up); }\n</style>"), "utf8");
+  writeFileSync(join(out, "index.html"), page(p).replace("</style>", "  .hero { text-align:center; padding:22px 16px 18px; border-color:#2f6b52; } .hl { color:var(--muted); font-size:15px; } .hl b { color:var(--text); } .hb { font-size:27px; font-weight:800; margin:6px 0 8px; line-height:1.35; } .hs { color:var(--muted); font-size:12px; }\n</style>").replace("</style>", "  .pgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; margin-bottom:8px; } .pbox { background:#11151c; border:1px solid var(--line); border-radius:10px; padding:12px 14px; } .ph { color:var(--muted); font-size:12px; margin-bottom:6px; } .pb { font-size:14px; line-height:1.6; } .adz { fill:#2a303c; } table.pt { width:100%; border-collapse:collapse; font-size:13.5px; } .pt th, .pt td { text-align:right; padding:9px 12px; border-bottom:1px solid var(--line); white-space:nowrap; } .pt th { color:var(--muted); font-weight:600; font-size:12px; } .pt th:first-child, .pt td.dt { text-align:left; } .upc { color:var(--up); } .calc { display:flex; flex-wrap:wrap; gap:14px 28px; align-items:center; margin:16px 0 8px; padding:14px; background:#11151c; border:1px solid var(--line); border-radius:10px; font-size:13.5px; } .calc input { vertical-align:middle; margin:0 8px; width:160px; } .cres { font-size:14px; } .cres b { font-size:20px; color:var(--up); }\n</style>"), "utf8");
   console.log(`[완료] ${p.dir}/index.html`);
 }
-// 내 대시보드 탭용 사본 (2026-10-27 민우님 "AI 음원 탭 날리고 거기에 아티스트 제안용 페이지") — 상단 탭만 붙인다
-{
-  const { navHtml } = await import("./nav.mjs");
-  const navCss = `#sitetabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; } #sitetabs a { color:var(--muted); text-decoration:none; font-size:13.5px; font-weight:700; padding:8px 16px; border-radius:999px; border:1px solid var(--line); } #sitetabs a:hover { color:var(--text); } #sitetabs a.on { color:var(--text); background:#242a35; border-color:#3a4150; }\n</style>`;
-  const art = readFileSync(join(ROOT, DIR, "index.html"), "utf8")
-    .replace("</style>", navCss)
-    .replace('<body><div class="page">', '<body><div class="page">' + navHtml("proposal.html"));
-  writeFileSync(join(ROOT, "proposal.html"), art, "utf8");
-  console.log("[완료] proposal.html (대시보드 탭)");
-}
-console.log(`인수전 ${Math.round(beforeTotal)}/일 → ${Math.round(recent30)}/일 (${mult(recent30, beforeTotal)}배), 인수후 +${gained}, 누적 ${atAcqTotal}→${cumNow}`);
+console.log(JSON.stringify({ before: Math.round(beforeTotal), peak: Math.round(recent30), late30: Math.round(late30), cumToday, gainedAll, artistCum: Math.round(gainedAll * RATE_CP), nFirst30, nDays, nLate: Math.round(nLate), newFirstMonth: Math.round(nFirst30 * (RATE_CP + RATE_NB * ART_NB)) }));
