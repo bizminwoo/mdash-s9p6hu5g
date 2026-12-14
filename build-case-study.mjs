@@ -298,7 +298,7 @@ ${newHead}
 <div class="tiles">
 ${tile(NEW_NAME + " 발매 첫 주 하루 평균", nf.format(Math.round(newAvg)) + "회", `${md(newOrg[0]?.d || yest)}~${md(yest)}`, "up")}
 ${tile("발매 후 첫 30일 조회수", nf.format(nFirst30) + "회", `${md(nStart)}~${md(n30End)} · 실제 기록`)}
-${tile("유튜브 인기 급상승 음악 차트", "23위", "발매 후 차트 진입", "up")}
+${tile("유튜브 인기 급상승 음악 차트", "최고 21위", "10/19 · 발매 후 차트 진입", "up")}
 </div>
 <div class="tiles">
 ${tile("첫 30일 · 실연권+저작권", man(nFirst30 * RATE_CP), "아티스트 몫")}
@@ -377,22 +377,25 @@ const nfr = (v) => nf.format(Math.round(v));
 // 12/14 민우님 "다른 사례도 더 자세하게" — 사례마다 월별 하루 평균·최고 하루·11/30까지 누적·작은 그래프
 const MONTHS = [["9월", "2026-09-01", "2026-09-30"], ["10월", "2026-10-01", "2026-10-31"], ["11월", "2026-11-01", "2026-11-30"]];
 const caseMini = (id, from) => { const ser = []; for (let d = from; d <= last; d = nextDay(d)) ser.push({ d, v: dailyAll(id, d) });
-  const MW = 300, MH = 60, mx = Math.max(1, ...ser.map((x) => x.v || 0)), bb = MW / Math.max(1, ser.length);
-  let m = `<svg viewBox="0 0 ${MW} ${MH + 2}" class="mini" style="height:62px">`;
-  ser.forEach((x, i) => { if (x.v > 0) { const h = Math.max(1, MH * x.v / mx); m += `<rect class="bar" x="${i * bb + 0.3}" y="${MH - h}" width="${Math.max(1, bb - 0.6)}" height="${h}" rx="1"><title>${md(x.d)} ${nf.format(x.v)}회</title></rect>`; } });
-  return m + "</svg>"; };
+  const MW = 960, MH = 150, B = 22, mx = Math.max(1, ...ser.map((x) => x.v || 0)), bb = MW / Math.max(1, ser.length), ev = Math.max(1, Math.ceil(ser.length / 10));
+  let m = `<svg viewBox="0 0 ${MW} ${MH + B}" style="width:100%;height:auto;margin:6px 0 4px">`;
+  ser.forEach((x, i) => { if (x.v > 0) { const h = Math.max(1, MH * x.v / mx); m += `<rect class="bar" x="${i * bb + 0.5}" y="${MH - h}" width="${Math.max(1, bb - 1)}" height="${h}" rx="2"><title>${md(x.d)} ${nf.format(x.v)}회</title></rect>`; }
+    if (i % ev === 0) m += `<text x="${i * bb + bb / 2}" y="${MH + 16}" class="ax" text-anchor="middle">${md(x.d)}</text>`; });
+  return m + `<line x1="0" x2="${MW}" y1="${MH}" y2="${MH}" class="base"/></svg>`; };
 const detailCase = (name, who, id, from, kv, story) => {
   const peak = (() => { let b = { v: 0, d: from }; for (let d = from; d <= last; d = nextDay(d)) { const v = dailyAll(id, d); if (v != null && v > b.v) b = { v, d }; } return b; })();
-  const mon = MONTHS.filter(([, f, t]) => t >= from).map(([l, f, t]) => { const a = avgAll(id, f < from ? from : f, t); return a == null ? null : `${l} ${nfr(a)}회`; }).filter(Boolean).join(" · ");
-  return `<div class="scard"><div class="sh">${name} <span class="ar">${who}</span></div>
-<div class="sk">${kv.map(([l, v, c]) => `<div><div class="kl">${l}</div><div class="kv ${c || ""}">${v}</div></div>`).join("")}</div>
+  const mon = MONTHS.filter(([, f, t]) => t >= from).map(([l, f, t]) => { const a = avgAll(id, f < from ? from : f, t); return a == null ? null : [l, a]; }).filter(Boolean);
+  const kv2 = [...kv, ["최고 하루", nfr(peak.v) + "회", "", md(peak.d)]];
+  return `<div class="card" style="padding:18px 20px">
+<div class="sh" style="font-size:17px">${name} <span class="ar" style="font-size:13px">${who}</span></div>
+<div class="tiles" style="margin:10px 0 6px">${kv2.map(([l, v, c, sub]) => tile(l, v, sub || "", c === "up" ? "up" : "")).join("")}</div>
+<div class="kl" style="font-size:12.5px">날짜별 하루 조회수 · ${md(from)}~${md(last)}</div>
 ${caseMini(id, from)}
-<div class="ml">하루 평균 · ${mon}</div>
-<div class="ml">최고 하루 ${nfr(peak.v)}회 (${md(peak.d)})</div>
-<div class="pb" style="font-size:12.5px;margin-top:8px;line-height:1.6">${story}</div></div>`; };
+${mon.length ? `<div class="kl" style="font-size:12.5px;margin-top:4px">월별 하루 평균 — ${mon.map(([l, v]) => `${l} <b style="color:var(--text)">${nfr(v)}회</b>`).join(" · ")}</div>` : ""}
+<div class="pb" style="font-size:14px;margin-top:10px;line-height:1.75">${story}</div></div>`; };
 const fN = (c) => (c.f.n >= 30 ? "첫 30일" : `첫 ${c.f.n}일`);
 const moreCases = `<h3>📚 다른 사례 — 함께 낸 신곡과, 다시 살아난 곡</h3>
-<div class="sgrid">
+<div>
 ${detailCase("신곡 Track P", "프로듀서 팀 S · 9월 발매", "blQPNauonCs", cP.st, [[fN(cP), nfr(cP.f.x) + "회"], ["11월 하루", nfr(cP.r.avg) + "회", "up"], [`${md(last)}까지 누적`, nfr(cP.tot.x) + "회"]], "발매 첫 달에 14만 회를 넘긴 뒤, <b>발매 석 달째인 11월에도 하루 수천 회</b>가 꾸준히 이어지고 있습니다.")}
 ${detailCase("신곡 Track Q", "프로듀서 팀 S · 11월 발매", "5P80lmi1dqQ", cQ.st, [[fN(cQ), nfr(cQ.f.x) + "회", "up"], ["11월 하루", nfr(cQ.r.avg) + "회", "up"], [`${md(last)}까지 누적`, nfr(cQ.tot.x) + "회"]], `발매하자마자 <b>${fN(cQ)}에만 ${nfr(cQ.f.x / 10000)}만 회</b>. 지금 가장 빠르게 크고 있는 곡입니다.`)}
 ${detailCase("Track R", "프로듀서 팀 S · 발매 1년 지난 곡", oldId, "2026-09-01", [["마케팅 전 하루", nfr(oldB) + "회", "dim"], ["11월 하루", nfr(oldR.avg) + "회", "up"], ["변화", nf.format(Math.round(oldR.avg / oldB / 100) * 100) + "배", "up"]], "발매 후 1년 가까이 <b>하루 몇 회</b>에 머물던 곡입니다. 마케팅 후 <b>하루 수천 회</b>로 올라와 지금까지 유지되고 있습니다. '잠든 곡 깨우기'의 대표 사례입니다.")}
@@ -405,14 +408,8 @@ const faq = (q, a) => `<div class="pbox"><div class="ph">Q. ${q}</div><div class
 const stepCard = (n, h, lines) => `<div class="scard"><div class="sh"><span class="ar" style="margin:0 6px 0 0;color:#e8b84a">STEP ${n}</span>${h}</div><div class="pb" style="font-size:13.5px;line-height:1.75">${lines.map((x) => "· " + x).join("<br>")}</div></div>`;
 // 12/14 민우님: 진행 순서를 사례 카드처럼 자세히, '조건 협의'는 '계약 진행'으로, 인수는 전곡 기준, 유통사가 다르면 하나로 모으기, 정산 사이트 맛보기(가안)
 const olRow = (t, a) => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px"><span>${t}</span><b>${a}</b></div>`;
-const olMock = `<div class="scard" style="max-width:520px;margin:0 auto;border-color:#2f6b52">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b style="color:#5aa9ff;font-size:16px">our label</b><span class="ar">아티스트 화면 · 가안</span></div>
-<div style="display:flex;gap:6px;margin-bottom:12px;font-size:12px"><span style="padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted)">8월 서비스분</span><span style="padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted)">9월 서비스분</span><span style="padding:4px 10px;border-radius:999px;background:#2f6b52;color:#fff">10월 서비스분</span></div>
-<div class="kl">10월 서비스분 정산금</div><div class="kv up" style="font-size:26px;margin:2px 0 4px">○○○,○○○원</div>
-<div class="ml" style="margin-bottom:10px">유통사 정산 1월 · 입금 예정 1월 31일</div>
-${olRow("곡 A", "○○,○○○원")}${olRow("곡 B", "○○,○○○원")}${olRow("곡 C", "○,○○○원")}
-<div class="ml" style="margin-top:8px">곡별 · 플랫폼별 내역, 월별 그래프, 세금계산서 발행 정보, 다음 달 예상 금액(추정)까지 한 화면에서 봅니다.</div>
-<div class="ml">※ 실제 화면을 단순하게 옮긴 가안이며, 금액은 예시입니다.</div></div>`;
+const olMock = `<img src="https://bizminwoo.github.io/mdash-s9p6hu5g/case-a-p3x8v2/ourlabel-sample.png" alt="정산 사이트 실제 화면" style="width:100%;border-radius:12px;border:1px solid var(--line);display:block">
+<div class="ml" style="margin-top:6px">실제 정산 사이트(our label) 아티스트 화면입니다. 다른 아티스트의 이름·곡명·금액은 가렸습니다. 곡별·플랫폼별 내역, 월별 그래프, 세금계산서 정보, 다음 달 예상 금액까지 한 화면에서 봅니다.</div>`;
 const closing = `<h3>🧭 진행 순서</h3>
 <div class="sgrid">
 ${stepCard(1, "곡 확인", ["발매된 <b>전곡</b>의 지금 스트리밍과 수입을 함께 확인합니다", "곡마다 어느 유통사에서 얼마가 나오는지 정리해 드립니다"])}
@@ -435,7 +432,7 @@ ${faq("이 숫자는 어떻게 잰 건가요?", "유튜브 공개 조회수를 �
 const PAGES = [
   { dir: DIR, // 아티스트용
     title: "제안 · 인접권 인수 + 마케팅",
-    h1: "🎤 발매 후 묻혀 있던 내 곡, 다시 듣게 만들어 드립니다",   // 12/14 민우님 "제목 좀 바꿔줘"   // 2026-10-27 민우님: "넘기고" 단어 별로
+    h1: "음원 인접권 인수 · 마케팅 협업 제안서",   // 12/14 민우님 "형식적인 제목으로"   // 2026-10-27 민우님: "넘기고" 단어 별로
     intro: hero,   // 12/14 민우님: 결과 먼저, 조건은 뒤로
     terms: box("🤝 제안 구조", [
       ["아티스트가 가져가는 것", `<b>저작권 + 실연권 수입</b>은 그대로 아티스트 몫<br>스트리밍이 늘어난 만큼 함께 늘어납니다`],
