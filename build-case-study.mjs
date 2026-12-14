@@ -196,7 +196,7 @@ const page = (v) => `<!doctype html>
   .mk { stroke:#e8b84a; stroke-width:1.5; stroke-dasharray:4 3; } .mkt { fill:#e8b84a; font-size:11.5px; font-weight:600; }
   .bl { stroke:#c9ced8; stroke-width:1.2; stroke-dasharray:3 3; }
   .pl { fill:var(--text); font-size:14px; font-weight:600; } .pv { fill:var(--text); font-size:14px; font-weight:700; } .px { fill:var(--up); }
-  #tip { position:absolute; pointer-events:none; background:#0b0d12; border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:12px; display:none; white-space:nowrap; }
+  .adb { fill:rgba(232,184,74,.13); } #tip { position:fixed; z-index:50; pointer-events:none; background:#0b0d12; border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:12px; display:none; white-space:nowrap; }
   h3 { font-size:15px; margin:24px 0 10px; }
   .sgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px; margin-bottom:16px; }
   .scard { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
@@ -226,14 +226,12 @@ ${String(v.money).replace("__TERMS__", v.terms || "")}
 ${v.moneyNote}</div>
 </div>
 <script>
-(() => { const tip = document.getElementById('tip'), card = tip.parentElement;
-  card.querySelectorAll('.hit').forEach((r) => {
-    r.addEventListener('mousemove', (e) => { const b = card.getBoundingClientRect();
-      tip.innerHTML = r.dataset.d + '<br><b>' + r.dataset.v + '</b>'; tip.style.display = 'block';
-      let x = e.clientX - b.left + 12; if (x + tip.offsetWidth > b.width) x = e.clientX - b.left - tip.offsetWidth - 12;
-      tip.style.left = x + 'px'; tip.style.top = (e.clientY - b.top - 10) + 'px'; });
-    r.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
-  }); })();
+(() => { let tip = document.getElementById('tip'); if (!tip) { tip = document.createElement('div'); tip.id = 'tip'; document.body.appendChild(tip); } else document.body.appendChild(tip);
+  const show = (r, e) => { tip.innerHTML = r.dataset.d + '<br><b>' + r.dataset.v + '</b>'; tip.style.display = 'block';
+    let x = e.clientX + 12; if (x + tip.offsetWidth > innerWidth - 6) x = e.clientX - tip.offsetWidth - 12;
+    tip.style.left = Math.max(6, x) + 'px'; tip.style.top = Math.max(6, e.clientY - tip.offsetHeight - 10) + 'px'; };
+  document.querySelectorAll('.hit').forEach((r) => { r.addEventListener('mousemove', (e) => show(r, e)); r.addEventListener('click', (e) => show(r, e)); r.addEventListener('mouseleave', () => { tip.style.display = 'none'; }); });
+  addEventListener('scroll', () => { tip.style.display = 'none'; }, { passive: true }); })();
 </script>
 </body></html>
 `;
@@ -376,12 +374,21 @@ const ccard = (name, who, kv, note) => `<div class="scard"><div class="sh">${nam
 const nfr = (v) => nf.format(Math.round(v));
 // 12/14 민우님 "다른 사례도 더 자세하게" — 사례마다 월별 하루 평균·최고 하루·11/30까지 누적·작은 그래프
 const MONTHS = [["9월", "2026-09-01", "2026-09-30"], ["10월", "2026-10-01", "2026-10-31"], ["11월", "2026-11-01", "2026-11-30"]];
-const caseMini = (id, from) => { const ser = []; for (let d = from; d <= last; d = nextDay(d)) ser.push({ d, v: dailyAll(id, d) });
-  const MW = 960, MH = 150, B = 22, mx = Math.max(1, ...ser.map((x) => x.v || 0)), bb = MW / Math.max(1, ser.length), ev = Math.max(1, Math.ceil(ser.length / 10));
-  let m = `<svg viewBox="0 0 ${MW} ${MH + B}" style="width:100%;height:auto;margin:6px 0 4px">`;
-  ser.forEach((x, i) => { if (x.v > 0) { const h = Math.max(1, MH * x.v / mx); m += `<rect class="bar" x="${i * bb + 0.5}" y="${MH - h}" width="${Math.max(1, bb - 1)}" height="${h}" rx="2"><title>${md(x.d)} ${nf.format(x.v)}회</title></rect>`; }
-    if (i % ev === 0) m += `<text x="${i * bb + bb / 2}" y="${MH + 16}" class="ax" text-anchor="middle">${md(x.d)}</text>`; });
-  return m + `<line x1="0" x2="${MW}" y1="${MH}" y2="${MH}" class="base"/></svg>`; };
+const caseMini = (id, from0) => { const g = meta(id), from = g.adFrom && g.adFrom < from0 ? g.adFrom : from0;   // 12/14 민우님: 세로축 숫자·마케팅 시작 표시·막대에 숫자
+  const ser = []; for (let d = from; d <= last; d = nextDay(d)) ser.push({ d, v: dailyAll(id, d), ad: isAd(id, d) });
+  const MW = 960, MH = 190, PL = 58, PR = 10, PT = 26, PB = 24, mx = Math.max(1, ...ser.map((x) => x.v || 0));
+  const st = (() => { const raw = mx / 4, p = 10 ** Math.floor(Math.log10(raw)); return [1, 2, 2.5, 5, 10].map((k) => k * p).find((q) => q >= raw); })();
+  const tp = Math.ceil(mx / st) * st, bb = (MW - PL - PR) / Math.max(1, ser.length), yy = (v) => PT + (MH - PT - PB) * (1 - v / tp), ev = Math.max(1, Math.ceil(ser.length / 10));
+  let m = `<svg viewBox="0 0 ${MW} ${MH}" style="width:100%;height:auto;margin:6px 0 4px">`;
+  for (let t = 0; t <= tp; t += st) m += `<line x1="${PL}" x2="${MW - PR}" y1="${yy(t)}" y2="${yy(t)}" class="grid"/><text x="${PL - 8}" y="${yy(t) + 4}" class="ax" text-anchor="end">${nf.format(t)}</text>`;
+  const ai = ser.findIndex((x) => x.ad), an = ser.filter((x) => x.ad).length;
+  if (ai >= 0) m += `<rect x="${PL + ai * bb}" y="${PT}" width="${an * bb}" height="${yy(0) - PT}" class="adb"/>`;
+  ser.forEach((x, i) => { const X = PL + i * bb;
+    if (x.v > 0) { const h = Math.max(1, yy(0) - yy(x.v)); m += `<rect class="bar" x="${X + 0.5}" y="${yy(0) - h}" width="${Math.max(1, bb - 1)}" height="${h}" rx="2"/>`; }
+    m += `<rect class="hit" x="${X}" y="${PT}" width="${bb}" height="${yy(0) - PT}" data-d="${md(x.d)}" data-v="${x.ad ? "광고 기간 (조회수 제외)" : x.v == null ? "기록 없음" : nf.format(x.v) + "회"}"/>`;
+    if (i % ev === 0) m += `<text x="${X + bb / 2}" y="${MH - 6}" class="ax" text-anchor="middle">${md(x.d)}</text>`; });
+  if (ai >= 0) { const X = PL + ai * bb, right = X > MW * 0.75; m += `<line x1="${X}" x2="${X}" y1="${PT - 10}" y2="${yy(0)}" class="mk"/><text x="${right ? X - 5 : X + 5}" y="${PT - 12}" class="mkt" text-anchor="${right ? "end" : "start"}">마케팅 시작 ${md(g.adFrom)}</text>`; }
+  return m + `<line x1="${PL}" x2="${MW - PR}" y1="${yy(0)}" y2="${yy(0)}" class="base"/></svg>`; };
 const detailCase = (name, who, id, from, kv, story) => {
   const peak = (() => { let b = { v: 0, d: from }; for (let d = from; d <= last; d = nextDay(d)) { const v = dailyAll(id, d); if (v != null && v > b.v) b = { v, d }; } return b; })();
   const mon = MONTHS.filter(([, f, t]) => t >= from).map(([l, f, t]) => { const a = avgAll(id, f < from ? from : f, t); return a == null ? null : [l, a]; }).filter(Boolean);
@@ -389,7 +396,7 @@ const detailCase = (name, who, id, from, kv, story) => {
   return `<div class="card" style="padding:18px 20px">
 <div class="sh" style="font-size:17px">${name} <span class="ar" style="font-size:13px">${who}</span></div>
 <div class="tiles" style="margin:10px 0 6px">${kv2.map(([l, v, c, sub]) => tile(l, v, sub || "", c === "up" ? "up" : "")).join("")}</div>
-<div class="kl" style="font-size:12.5px">날짜별 하루 조회수 · ${md(from)}~${md(last)}</div>
+<div class="kl" style="font-size:12.5px">날짜별 하루 조회수 · ${md(meta(id).adFrom && meta(id).adFrom < from ? meta(id).adFrom : from)}~${md(last)} · <span style="color:#e8b84a">노란 칸 = 광고 기간(조회수에서 제외)</span> · 막대를 누르면 숫자가 보입니다</div>
 ${caseMini(id, from)}
 ${mon.length ? `<div class="kl" style="font-size:12.5px;margin-top:4px">월별 하루 평균 — ${mon.map(([l, v]) => `${l} <b style="color:var(--text)">${nfr(v)}회</b>`).join(" · ")}</div>` : ""}
 <div class="pb" style="font-size:14px;margin-top:10px;line-height:1.75">${story}</div></div>`; };
@@ -409,7 +416,7 @@ const stepCard = (n, h, lines) => `<div class="scard"><div class="sh"><span clas
 // 12/14 민우님: 진행 순서를 사례 카드처럼 자세히, '조건 협의'는 '계약 진행'으로, 인수는 전곡 기준, 유통사가 다르면 하나로 모으기, 정산 사이트 맛보기(가안)
 const olRow = (t, a) => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px"><span>${t}</span><b>${a}</b></div>`;
 const olMock = `<img src="https://bizminwoo.github.io/mdash-s9p6hu5g/case-a-p3x8v2/ourlabel-sample.png" alt="정산 사이트 실제 화면" style="width:100%;border-radius:12px;border:1px solid var(--line);display:block">
-<div class="ml" style="margin-top:6px">실제 정산 사이트(our label) 아티스트 화면입니다. 다른 아티스트의 이름·곡명·금액은 가렸습니다. 곡별·플랫폼별 내역, 월별 그래프, 세금계산서 정보, 다음 달 예상 금액까지 한 화면에서 봅니다.</div>`;
+<div class="ml" style="margin-top:6px">실제 정산 사이트(our label) 아티스트 화면입니다. 이름·곡명은 가렸고, 금액은 예시로 바꿔 넣었습니다. 곡별·플랫폼별 내역, 월별 그래프, 세금계산서 정보, 다음 달 예상 금액까지 한 화면에서 봅니다.</div>`;
 const closing = `<h3>🧭 진행 순서</h3>
 <div class="sgrid">
 ${stepCard(1, "곡 확인", ["발매된 <b>전곡</b>의 지금 스트리밍과 수입을 함께 확인합니다", "곡마다 어느 유통사에서 얼마가 나오는지 정리해 드립니다"])}
@@ -441,7 +448,7 @@ const PAGES = [
       // 2026-10-27 민우님: "이후 추가 발매 건에 대한 인접권을 내가 7 너가 3으로 나눈다"
       ["그다음", `<b>신곡 추가 발매</b>까지 함께<br>신곡은 저작권·실연권 + <b>인접권 30%</b>도 아티스트 몫`],   // 12/14 민우님: 5년·매입 조건 삭제
     ]),
-    money: box("🛠 어떻게 했나요", [["인접권 인수", "발매 후 묻혀 있던 곡의 <b>인접권을 저희가 인수</b>했습니다"], ["집중 마케팅", "마케팅 <b>기획·집행·비용을 전부 저희가</b> 맡았습니다"], ["신곡도 함께", "기존 곡이 살아난 흐름을 이어 <b>같은 아티스트와 신곡을 계속 발매</b>합니다"]])
+    money: box("🛠 어떻게 했나요", [["인접권 인수", "발매 후 묻혀 있던 곡의 <b>인접권을 저희가 인수</b>했습니다"], ["집중 마케팅", "마케팅 <b>기획·집행·비용을 전부 저희가</b> 맡았습니다"], ["신곡도 함께", "구보 마케팅으로 아티스트의 <b>인게이지먼트를 끌어올린 뒤 신곡을 발매</b>해 좋은 성과를 거둡니다"]])
       + moneyCard + afterCard + newArtist + moreCases + "__TERMS__" + closing,
     moneyNote: `· 수익 = 하루 조회수 × 30일 × 스트림당 단가(인수 전 인접권 ${RATE_NB}원 · 실연권+저작권 ${RATE_CP.toFixed(2)}원).<br>· 실연권+저작권 금액은 국내 음원 스트리밍 배분 비율(제작자 48.25% · 저작권자 10.5% · 실연자 6.25%)로 환산한 <b>추정치</b>입니다. 유튜브뮤직은 별도 계약으로 정산돼 실제 금액은 다를 수 있습니다.` },
   { dir: "case-b-r7m4k1", // 유통사용
