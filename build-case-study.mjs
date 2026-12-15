@@ -485,10 +485,12 @@ for (const p of PAGES) {
 // 내 대시보드 탭용 사본 (2026-10-27 민우님 "AI 음원 탭 날리고 거기에 아티스트 제안용 페이지") — 상단 탭만 붙인다
 {
   const { navHtml } = await import("./nav.mjs");
+  // 2026-12-16 민우님: 아티스트별 전용 페이지 바로가기 (대시보드 탭에만, 아티스트 공유용 페이지에는 안 넣음)
+  const ARTIST_LINKS = `<div id="artistlinks" style="margin:0 0 18px;display:flex;flex-wrap:wrap;gap:8px"><a href="https://bizminwoo.github.io/mdash-s9p6hu5g/case-ez-k4w9q2/" style="display:inline-block;padding:10px 18px;border-radius:12px;background:#2b3a55;border:1px solid #4a6fa5;color:#fff;font-weight:800;font-size:14.5px;text-decoration:none">👉 이지보이 전용 페이지</a></div>`;
   const navCss = `#sitetabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 20px; } #sitetabs a { color:var(--muted); text-decoration:none; font-size:13.5px; font-weight:700; padding:8px 16px; border-radius:999px; border:1px solid var(--line); } #sitetabs a:hover { color:var(--text); } #sitetabs a.on { color:var(--text); background:#242a35; border-color:#3a4150; }\n</style>`;
   const art = readFileSync(join(ROOT, DIR, "index.html"), "utf8")
     .replace("</style>", navCss)
-    .replace('<body><div class="page">', '<body><div class="page">' + navHtml("proposal.html"));
+    .replace('<body><div class="page">', '<body><div class="page">' + navHtml("proposal.html") + ARTIST_LINKS);
   writeFileSync(join(ROOT, "proposal.html"), art, "utf8");
   console.log("[완료] proposal.html (대시보드 탭)");
 }
