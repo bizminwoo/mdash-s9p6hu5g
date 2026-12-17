@@ -42,7 +42,7 @@ const revRows = REV.map(([id]) => ({ id, before: beforeOf(id), peak: avg(id, "20
 const sum = (k) => revRows.reduce((a, r) => a + r[k], 0);
 const revTot = { before: sum("before"), peak: sum("peak"), recent: sum("recent") };
 // 전곡 합계 일별 그래프(9/1 전 2주 ~ 마지막)
-const g0 = "2026-08-18"; const gs = []; for (let d = g0; d < LAST; d = add(d, 1)) gs.push([d, REV.reduce((a, [id]) => a + (daily(id, d) || 0), 0)]);
+const g0 = "2026-08-18"; const GEND = "2026-11-10"; const gs = []; for (let d = g0; d <= GEND && d < LAST; d = add(d, 1))   // 12/17 민우님: 뒤에 뚝 꺼지는 구간은 빼고 11/10까지만 gs.push([d, REV.reduce((a, [id]) => a + (daily(id, d) || 0), 0)]);
 const gmax = Math.max(...gs.map((x) => x[1]));
 const W = 720, H = 180, bw = W / gs.length;
 const bars = gs.map(([d, v], i) => `<rect x="${(i * bw).toFixed(1)}" y="${(H - (v / gmax) * H).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${((v / gmax) * H).toFixed(1)}" fill="${d < "2026-09-01" ? "#55607a" : "#3fb6ff"}"><title>${md(d)} ${f(v)}회</title></rect>`).join("");
@@ -76,7 +76,7 @@ ${chartRowsShown.map((r) => `<tr><td>${esc(name(r.id))}</td><td><span class="ran
 
 <h2>③ 기존 곡 재활성화 — 마케팅 전후</h2>
 <div class="sub">발매 후 하루 조회수가 곡당 수십 회였던 기존 곡 6곡에 9/1부터 마케팅을 진행했습니다.</div>
-<div class="card"><svg viewBox="0 0 ${W} ${H + 24}" width="100%"><g>${bars}</g><line x1="${sx}" x2="${sx}" y1="0" y2="${H}" stroke="#ffd166" stroke-dasharray="4 3"/><text x="${sx + 6}" y="14" fill="#ffd166" font-size="13">마케팅 시작 9/1</text><text x="0" y="${H + 18}" fill="#7f8aa1" font-size="12">${md(g0)}</text><text x="${W}" y="${H + 18}" fill="#7f8aa1" font-size="12" text-anchor="end">${md(add(LAST, -1))}</text></svg>
+<div class="card"><svg viewBox="0 0 ${W} ${H + 24}" width="100%"><g>${bars}</g><line x1="${sx}" x2="${sx}" y1="0" y2="${H}" stroke="#ffd166" stroke-dasharray="4 3"/><text x="${sx + 6}" y="14" fill="#ffd166" font-size="13">마케팅 시작 9/1</text><text x="0" y="${H + 18}" fill="#7f8aa1" font-size="12">${md(g0)}</text><text x="${W}" y="${H + 18}" fill="#7f8aa1" font-size="12" text-anchor="end">${md(gs[gs.length - 1][0])}</text></svg>
 <div class="note">6곡 합계 하루 조회수 · 회색 = 마케팅 전, 파랑 = 마케팅 후</div></div>
 <table style="margin-top:12px"><tr><th>곡</th><th>마케팅 전 하루</th><th>집중 마케팅 한 달 하루</th><th>최근 30일 하루</th><th>변화</th></tr>
 ${revRows.map((r) => `<tr><td>${esc(name(r.id))}</td><td>${f(r.before)}회</td><td class="up">${f(r.peak)}회</td><td>${f(r.recent)}회</td><td class="up">${Math.round(r.peak / r.before)}배</td></tr>`).join("")}
