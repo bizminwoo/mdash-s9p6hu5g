@@ -1,4 +1,4 @@
-// 쿼터뮤직 가창자 섭외 제안서용 마케팅 실적 자료 — 2026-12-17 민우님 "재네가 쓰기 좋게 재네 입장에서 필요한 정보로 새로".
+// (12/17 민우님: 회사명 표기 삭제, 광고 조회수 제외) 쿼터뮤직 가창자 섭외 제안서용 마케팅 실적 자료 — 2026-12-17 민우님 "재네가 쓰기 좋게 재네 입장에서 필요한 정보로 새로".
 // 인수·지분·수익·좋아요 구매 등 내부 정보는 절대 넣지 않는다. 유튜브뮤직(Topic) 조회수 기준, 광고 기간 포함(마케팅 성과).
 // 사용: node build-qm-portfolio.mjs [--alias]   (--alias: 아티스트·곡명 가명 처리 버전)
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -25,7 +25,10 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 
 // 1) 신곡 발매 마케팅: 발매 후 30일(데이터 있는 날만) 누적·하루 최고·차트
 const NEW = ["E4s8Gy1TpAw", "KFtR_-2fFVs", "E4iZhAJMf-A", "XKYp0bYquv4", "kao4k8QEo88", "aacJLrnNOYk", "lBfysK-tSrU", "d40YQAsL_cU", "Skywxm6bQKw"];
-const newRows = NEW.map((id) => { const s = byId[id]; let tot = 0, n = 0, mx = 0; for (let d = s.release; d < add(s.release, 30) && d < LAST; d = add(d, 1)) { const v = daily(id, d); if (v != null) { tot += v; n++; mx = Math.max(mx, v); } } return { id, rel: s.release, tot, n, mx, cur: first[LAST].stats[id]?.views || 0, ch: best[id] }; }).sort((a, b) => b.tot - a.tot);
+// 12/17 민우님: 광고로 생긴 조회수는 빼고(대시보드와 같은 방식: 그날 광고 조회수 기록만큼 차감)
+const adOf = (id, d) => { const s = byId[id] || {}; return (s.adTrueviewByDay?.[d] ?? s.adViewsByDay?.[d] ?? 0); };
+const nat = (id, d) => { const v = daily(id, d); return v == null ? null : Math.max(0, v - adOf(id, d)); };
+const newRows = NEW.map((id) => { const s = byId[id]; let tot = 0, n = 0, mx = 0; for (let d = s.release; d < add(s.release, 30) && d < LAST; d = add(d, 1)) { const v = nat(id, d); if (v != null) { tot += v; n++; mx = Math.max(mx, v); } } return { id, rel: s.release, tot, n, mx, cur: first[LAST].stats[id]?.views || 0, ch: best[id] }; }).sort((a, b) => b.tot - a.tot);
 // 2) 차트 진입 목록(내 곡만, 최고 순위순)
 const chartRows = Object.entries(best).filter(([id]) => byId[id]).map(([id, b]) => ({ id, ...b })).sort((a, b) => a.pos - b.pos);
 // 3) 기존 곡 재활성화: 마케팅 전 하루 평균(시작 전 데이터) vs 마케팅 기간 하루 평균 vs 최근 30일
@@ -45,18 +48,17 @@ const W = 720, H = 180, bw = W / gs.length;
 const bars = gs.map(([d, v], i) => `<rect x="${(i * bw).toFixed(1)}" y="${(H - (v / gmax) * H).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${((v / gmax) * H).toFixed(1)}" fill="${d < "2026-09-01" ? "#55607a" : "#3fb6ff"}"><title>${md(d)} ${f(v)}회</title></rect>`).join("");
 const sx = gs.findIndex(([d]) => d === "2026-09-01") * bw;
 const chartRowsShown = chartRows.slice(0, 10);
-const top100 = newRows.filter((r) => r.tot >= 1e6).length;
+const top100 = newRows.filter((r) => r.tot >= 5e5).length;   // 12/17: 광고 조회수를 빼면 100만 이상은 1곡뿐이라 50만 기준
 
-const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WM Corporation · 음원 마케팅 실적</title>
+const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>음원 마케팅 실적</title>
 <style>body{margin:0;background:#0f1218;color:#e9edf5;font-family:-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif}.page{max-width:820px;margin:0 auto;padding:28px 20px 60px}h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:34px 0 12px}.sub{color:#9aa4b8;font-size:14px;line-height:1.6}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:20px 0}.kpi{background:#1a2030;border:1px solid #2a3348;border-radius:14px;padding:16px}.kpi b{display:block;font-size:28px;color:#3fb6ff;margin:4px 0}.kpi span{color:#9aa4b8;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:14px;background:#151a26;border-radius:12px;overflow:hidden}th,td{padding:10px 8px;border-bottom:1px solid #232b3d;text-align:right}th{color:#9aa4b8;font-weight:600;background:#1a2030}td:first-child,th:first-child{text-align:left}.up{color:#5fe3a1;font-weight:700}.note{color:#7f8aa1;font-size:12.5px;line-height:1.6;margin-top:10px}.card{background:#151a26;border:1px solid #232b3d;border-radius:14px;padding:16px;margin-top:12px}.rank{display:inline-block;min-width:44px;padding:3px 8px;border-radius:8px;background:#26314a;color:#ffd166;font-weight:800;text-align:center}</style></head><body><div class="page">
-<div class="sub">WM Corporation (더블유엠코퍼레이션)</div>
 <h1>음원 마케팅 실적</h1>
-<div class="sub">유튜브뮤직 음원(Topic) 조회수 기준 · ${md("2026-07-01")}~${md(LAST)} · 마케팅(광고) 기간 포함 · ${md(LAST)} 기준</div>
+<div class="sub">유튜브뮤직 음원(Topic) 조회수 기준 · ${md("2026-07-01")}~${md(LAST)} · 광고로 생긴 조회수 제외 · ${md(LAST)} 기준</div>
 <div class="kpis">
 <div class="kpi"><span>유튜브 인기 급상승 음악 차트 진입</span><b>${chartRows.length}곡</b><span>최고 ${chartRows[0].pos}위</span></div>
-<div class="kpi"><span>발매 30일 100만 회 이상</span><b>${top100}곡</b><span>발매 첫 30일 누적 기준</span></div>
+<div class="kpi"><span>발매 30일 50만 회 이상</span><b>${top100}곡</b><span>발매 첫 30일 누적 · 광고 조회수 제외</span></div>
 <div class="kpi"><span>기존 곡 재활성화</span><b>${Math.round(revTot.peak / revTot.before)}배</b><span>하루 ${f(revTot.before)}회 → ${f(revTot.peak)}회</span></div>
 </div>
 
@@ -64,7 +66,7 @@ table{width:100%;border-collapse:collapse;font-size:14px;background:#151a26;bord
 <table><tr><th>곡</th><th>발매</th><th>첫 30일 누적</th><th>하루 최고</th><th>인기 급상승 최고</th></tr>
 ${newRows.map((r) => `<tr><td>${esc(name(r.id))}</td><td>${md(r.rel)}</td><td class="up">${f(r.tot)}회${r.n < 30 ? `<br><span class="note">(${r.n}일)</span>` : ""}</td><td>${f(r.mx)}회</td><td>${r.ch ? `<span class="rank">${r.ch.pos}위</span>` : "-"}</td></tr>`).join("")}
 </table>
-<div class="note">발매일부터 30일 동안의 유튜브뮤직 조회수 합계입니다. 발매 30일이 아직 안 된 곡은 지금까지의 일수를 괄호에 적었습니다.</div>
+<div class="note">발매일부터 30일 동안의 유튜브뮤직 조회수 합계와 하루 최고 조회수이며, 광고 집행으로 생긴 조회수는 날짜별로 빼고 계산했습니다. 발매 30일이 아직 안 된 곡은 지금까지의 일수를 괄호에 적었습니다.</div>
 
 <h2>② 유튜브 인기 급상승 음악 차트 기록</h2>
 <table><tr><th>곡</th><th>최고 순위</th><th>기록일</th></tr>
