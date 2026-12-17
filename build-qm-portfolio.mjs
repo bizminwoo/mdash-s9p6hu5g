@@ -78,10 +78,10 @@ ${chartRowsShown.map((r) => `<tr><td>${esc(name(r.id))}</td><td><span class="ran
 <div class="sub">발매 후 하루 조회수가 곡당 수십 회였던 기존 곡 6곡에 9/1부터 마케팅을 진행했습니다.</div>
 <div class="card"><svg viewBox="0 0 ${W} ${H + 24}" width="100%"><g>${bars}</g><line x1="${sx}" x2="${sx}" y1="0" y2="${H}" stroke="#ffd166" stroke-dasharray="4 3"/><text x="${sx + 6}" y="14" fill="#ffd166" font-size="13">마케팅 시작 9/1</text><text x="0" y="${H + 18}" fill="#7f8aa1" font-size="12">${md(g0)}</text><text x="${W}" y="${H + 18}" fill="#7f8aa1" font-size="12" text-anchor="end">${md(gs[gs.length - 1][0])}</text></svg>
 <div class="note">6곡 합계 하루 조회수 · 회색 = 마케팅 전, 파랑 = 마케팅 후</div></div>
-<table style="margin-top:12px"><tr><th>곡</th><th>마케팅 전 하루</th><th>집중 마케팅 한 달 하루</th><th>최근 30일 하루</th><th>변화</th></tr>
-${revRows.map((r) => `<tr><td>${esc(name(r.id))}</td><td>${f(r.before)}회</td><td class="up">${f(r.peak)}회</td><td>${f(r.recent)}회</td><td class="up">${Math.round(r.peak / r.before)}배</td></tr>`).join("")}
-<tr><th>합계</th><th>${f(revTot.before)}회</th><th>${f(revTot.peak)}회</th><th>${f(revTot.recent)}회</th><th>${Math.round(revTot.peak / revTot.before)}배</th></tr></table>
-<div class="note">집중 마케팅 한 달 = 9/22~10/21. 마케팅을 줄인 뒤인 최근 30일에도 마케팅 전보다 ${Math.round(revTot.recent / revTot.before)}배 높은 수준을 유지하고 있습니다.</div>
+<table style="margin-top:12px"><tr><th>곡</th><th>마케팅 전 하루</th><th>집중 마케팅 한 달 하루</th><th>변화</th></tr>
+${revRows.map((r) => `<tr><td>${esc(name(r.id))}</td><td>${f(r.before)}회</td><td class="up">${f(r.peak)}회</td><td class="up">${Math.round(r.peak / r.before)}배</td></tr>`).join("")}
+<tr><th>합계</th><th>${f(revTot.before)}회</th><th>${f(revTot.peak)}회</th><th>${Math.round(revTot.peak / revTot.before)}배</th></tr></table>
+<div class="note">집중 마케팅 한 달 = 9/22~10/21.</div>
 
 <div class="note">모든 수치는 유튜브뮤직 공개 조회수를 매일 같은 시각에 기록한 값입니다(${md(LAST)} 기준).${ALIAS ? " 아티스트·곡명은 가명입니다." : ""}</div>
 </div></body></html>`;
