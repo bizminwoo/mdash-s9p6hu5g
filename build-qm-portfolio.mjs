@@ -42,7 +42,7 @@ const revRows = REV.map(([id]) => ({ id, before: beforeOf(id), peak: avg(id, "20
 const sum = (k) => revRows.reduce((a, r) => a + r[k], 0);
 const revTot = { before: sum("before"), peak: sum("peak"), recent: sum("recent") };
 // 전곡 합계 일별 그래프(9/1 전 2주 ~ 마지막)
-const g0 = "2026-08-18"; const GEND = "2026-11-10"; const gs = []; for (let d = g0; d <= GEND && d < LAST; d = add(d, 1))   // 12/17 민우님: 뒤에 뚝 꺼지는 구간은 빼고 11/10까지만 gs.push([d, REV.reduce((a, [id]) => a + (daily(id, d) || 0), 0)]);
+const g0 = "2026-08-18"; const GEND = "2026-11-10"; const gs = []; for (let d = g0; d <= GEND && d < LAST; d = add(d, 1)) /* 12/17 민우님: 뒤에 뚝 꺼지는 구간은 빼고 11/10까지만 */ gs.push([d, REV.reduce((a, [id]) => a + (daily(id, d) || 0), 0)]);
 const gmax = Math.max(...gs.map((x) => x[1]));
 const W = 720, H = 180, bw = W / gs.length;
 const bars = gs.map(([d, v], i) => `<rect x="${(i * bw).toFixed(1)}" y="${(H - (v / gmax) * H).toFixed(1)}" width="${Math.max(1, bw - 1).toFixed(1)}" height="${((v / gmax) * H).toFixed(1)}" fill="${d < "2026-09-01" ? "#55607a" : "#3fb6ff"}"><title>${md(d)} ${f(v)}회</title></rect>`).join("");
