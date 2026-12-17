@@ -83,8 +83,6 @@ ${revRows.map((r) => `<tr><td>${esc(name(r.id))}</td><td>${f(r.before)}회</td><
 <tr><th>합계</th><th>${f(revTot.before)}회</th><th>${f(revTot.peak)}회</th><th>${f(revTot.recent)}회</th><th>${Math.round(revTot.peak / revTot.before)}배</th></tr></table>
 <div class="note">집중 마케팅 한 달 = 9/22~10/21. 마케팅을 줄인 뒤인 최근 30일에도 마케팅 전보다 ${Math.round(revTot.recent / revTot.before)}배 높은 수준을 유지하고 있습니다.</div>
 
-<h2>진행 방식</h2>
-<div class="card sub">· 유튜브뮤직 음원(Topic) 중심 광고 집행과 노출 최적화<br>· 발매 초기 집중 → 반응 좋은 곡 추가 집행<br>· 곡별 하루 조회수·차트를 매일 추적해 집행량 조정</div>
 <div class="note">모든 수치는 유튜브뮤직 공개 조회수를 매일 같은 시각에 기록한 값입니다(${md(LAST)} 기준).${ALIAS ? " 아티스트·곡명은 가명입니다." : ""}</div>
 </div></body></html>`;
 mkdirSync(OUT, { recursive: true });
