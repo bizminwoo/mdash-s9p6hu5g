@@ -211,7 +211,7 @@ async function main() {
   db = readJsonStrict(DATA_FILE, db);
 
   // songs.json 의 제목/수익비율(share)/광고플래그(adViews)/보류플래그(pending)/광고기간(adFrom·adTo)을 항상 반영
-  for (const { url, title, share, adViews, pending, pendingUntil, endFrom, pinUntil, release, adFrom, adTo, adViewsByDay, adVerificationPending, dist, distBefore, bottom, adShade, payout, recv, payee, adTrueviewByDay, adImprByDay, hidden } of songs) {
+  for (const { url, title, share, adViews, pending, pendingUntil, endFrom, pinUntil, release, adFrom, adTo, adViewsByDay, adVerificationPending, dist, distBefore, bottom, adShade, payout, recv, payee, adTrueviewByDay, adImprByDay, hidden, curDist } of songs) {
     const vid = vidOf(url);
     db.songs[vid] = { ...(db.songs[vid] || {}), url,
       ...(title ? { title } : {}), share: share == null ? 1 : share };
@@ -234,6 +234,7 @@ async function main() {
     if (bottom) db.songs[vid].bottom = true; else delete db.songs[vid].bottom;
     if (recv != null) db.songs[vid].recv = recv; else delete db.songs[vid].recv;   // 유통사에서 실제로 받는 비율 (2026-11-17 ssf soundz 곡: 다날 100% 수령, 50% 정산)
     if (payee) db.songs[vid].payee = payee; else delete db.songs[vid].payee;   // 정산받는 아티스트 이름
+    if (curDist) db.songs[vid].curDist = curDist; else delete db.songs[vid].curDist;   // 지금 유통사(표시 전용, 정산 계산엔 안 씀) — 2026-12-18 이지보이 유통사별 묶음
     if (payout) db.songs[vid].payout = payout; else delete db.songs[vid].payout;   // 내가 정산해줘야 하는 몫 — 수익에서만 차감 (2026-10-12)   // 목록 맨 아래 고정 (2026-10-05)
     if (Array.isArray(adShade) && adShade.length) db.songs[vid].adShade = adShade; else delete db.songs[vid].adShade;
     // 광고 조회수(구글 TrueView) 날짜별 — '광고 곡 조회수 구분' 표 전용, 합계·수익 계산엔 안 씀 (2026-10-19)

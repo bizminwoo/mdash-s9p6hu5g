@@ -899,8 +899,19 @@ function renderPending(snaps, songs, pIds, latest){
     const gStyle = "background:rgba(120,140,255,.12);font-weight:700;border-top:2px solid rgba(120,140,255,.5)";
     html += `<tr><td class="song" style="${gStyle}">${g} <span class="muted">· ${gIds.length}곡 합계</span></td><td style="${gStyle}"></td>` +
       recent.map(p => `<td style="${gStyle}">${cell(sumOf(gIds, id => daily(p, id)))}</td>`).join("") + `</tr>`;
+  // 2026-12-18 민우님 "이지보이 유통사별로 정리": 이지보이 묶음은 유통사(curDist, 멜론 발매사 기준·표시 전용)별 작은 묶음으로 나눈다
+  const EZ_DIST_ORDER = ["사운드리퍼블리카", "블렌딩", "비스킷사운드", "왓챠뮤직퍼블리싱", "쿼터뮤직", "The Orchard"];
+  const ezRank = (id) => { const i = EZ_DIST_ORDER.indexOf(songs[id].curDist || ""); return i < 0 ? 99 : i; };
+  if(g === "이지보이") gIds.sort((x, y) => ezRank(x) - ezRank(y) || (songs[y].release || "").localeCompare(songs[x].release || ""));
+  let curSub = null;
   for(const id of gIds){
-    html += `<tr><td class="song"><a href="${songs[id].url}" target="_blank">${escapeHtml(songTitle(songs, id))}</a></td>` +
+    if(g === "이지보이" && (songs[id].curDist || "유통사 미확인") !== curSub){
+      curSub = songs[id].curDist || "유통사 미확인";
+      const sIds = gIds.filter(x => (songs[x].curDist || "유통사 미확인") === curSub);
+      const sStyle = "background:rgba(120,140,255,.05);font-weight:600";
+      html += `<tr><td class="song" style="${sStyle}">└ ${escapeHtml(curSub)} <span class="muted">· ${sIds.length}곡</span></td><td style="${sStyle}"></td>` +
+        recent.map(p => `<td style="${sStyle}">${cell(sumOf(sIds, x => daily(p, x)))}</td>`).join("") + `</tr>`;
+    }    html += `<tr><td class="song"><a href="${songs[id].url}" target="_blank">${escapeHtml(songTitle(songs, id))}</a></td>` +
       `<td>${songs[id].release ? escapeHtml(songs[id].release) : "<span class='muted'>—</span>"}</td>`;
     for(const p of recent){
       const v = daily(p, id);
