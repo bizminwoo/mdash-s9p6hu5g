@@ -388,12 +388,16 @@ function render(){
     // bottom:true 곡은 모든 목록에서 맨 아래로 (2026-10-05 민우님 지시 — 블린 Love °C·이별을 준비해)
     .sort((a,b) => (songs[a].bottom?1:0) - (songs[b].bottom?1:0));   // 내 곡 (수익/합계 포함)
   const isBottom = (id) => !!(songs[id] && songs[id].bottom);
+  // 2026-12-20 민우님 "이든하 빼버려, 12/4 이후 수익창출 안 됨": 수익이 끝난 곡(endFrom 지남)은 곡 목록·카드·그래프에서 뺀다.
+  //   월별·유통사별 정산(과거 수익)은 그대로 ids 로 계산해 12/4 전 수익은 남는다. 어제·오늘 합계는 이미 endFrom 으로 빠져 있다.
+  const _todayKey = new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
+  const viewIds = ids.filter(id => !(songs[id].endFrom && _todayKey >= songs[id].endFrom));
   const mkIds = allIds.filter(id => songs[id].marketing);  // 마케팅 트래킹 (별도 섹션)
 
   // 업데이트 시각 (매시간 수집되는 현재값 기준)
   const cur = DATA.current || null;
   document.getElementById("updated").textContent =
-    "마지막 수집: " + (cur?.time || latest.time || latest.date) + "  ·  추적 곡 " + ids.length + "곡"
+    "마지막 수집: " + (cur?.time || latest.time || latest.date) + "  ·  추적 곡 " + viewIds.length + "곡"
     + (mkIds.length ? "  ·  마케팅 " + mkIds.length + "트랙" : "");
 
   // 오늘 현재까지 — 정각 기준: "00시 정각 → N시 정각" 환산값. 수집이 몇 분에 되든 N시 00분 값으로 계산.
@@ -501,7 +505,7 @@ function render(){
   }
 
   // 곡별 계산
-  const rows = ids.map(id => {
+  const rows = viewIds.map(id => {
     const cur = latest.stats[id] || {};
     const pv = prev ? (prev.stats[id] || {}) : {};
     const pv2 = prev2 ? (prev2.stats[id] || {}) : {};
@@ -828,24 +832,24 @@ function render(){
 
   renderDistRevenue(snaps, songs, ids);
 
-  renderReleaseTimeline(songs, ids, latest);
+  renderReleaseTimeline(songs, viewIds, latest);
 
-  renderDailyMatrix(snaps, songs, ids);
+  renderDailyMatrix(snaps, songs, viewIds);
 
   // 월별 스트리밍 표
   renderMonthly(snaps, songs, ids);
 
   // 신곡 비교 (발매 후 경과 기준)
-  renderNewCompare(snaps, songs, ids);
+  renderNewCompare(snaps, songs, viewIds);
 
   // 시간대별 누적 (오늘 vs 어제)
-  renderHourly(songs, ids);
+  renderHourly(songs, viewIds);
 
   // 추세: small multiples (곡마다 자기 스케일)
-  renderSmallMultiples(snaps, songs, ids);
+  renderSmallMultiples(snaps, songs, viewIds);
 
   // 곡별 상세 추세 (토글 선택, 전체 기간)
-  renderDetail(snaps, songs, ids);
+  renderDetail(snaps, songs, viewIds);
 
   // 마케팅 트래킹 (최근 90일, 감상 수치·증감만, 시작일 강조)
   if(mkIds.length){
