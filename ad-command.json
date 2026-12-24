@@ -1,15 +1,5 @@
 [
   {
-    "id": "20261213-nabin-eotteonmal",
-    "template": "자동광고템플릿",
-    "videoId": "Y8hm97Bc7Og",
-    "title": "나빈 - 어떤 말도 어떤 단어로도",
-    "startDate": "2026-12-13",
-    "days": 3,
-    "totalBudgetWon": 150000,
-    "go": true
-  },
-  {
     "id": "20261213-chagaeul-somewhere",
     "template": "자동광고템플릿 #3",
     "videoId": "SwK38WtPwZY",
@@ -31,12 +21,12 @@
   },
   {
     "id": "20261224-yuesul-bunmyeong",
-    "template": "자동광고템플릿2",
+    "template": "자동광고템플릿",
     "videoId": "IsFDQLMCXOc",
     "title": "유이설 - 분명 사랑이었던",
     "startDate": "2026-12-24",
     "days": 3,
     "totalBudgetWon": 200000,
-    "go": true
+    "go": false
   }
 ]
