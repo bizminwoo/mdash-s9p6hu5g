@@ -27,7 +27,7 @@
     "startDate": "2027-01-01",
     "days": 3,
     "totalBudgetWon": 100000,
-    "go": false
+    "go": true
   },
   {
     "id": "20270101-kwon-dasi",
@@ -37,7 +37,7 @@
     "startDate": "2027-01-01",
     "days": 3,
     "totalBudgetWon": 100000,
-    "go": false
+    "go": true
   },
   {
     "id": "20270101-kwon-jalja",
@@ -47,6 +47,6 @@
     "startDate": "2027-01-01",
     "days": 3,
     "totalBudgetWon": 100000,
-    "go": false
+    "go": true
   }
 ]
