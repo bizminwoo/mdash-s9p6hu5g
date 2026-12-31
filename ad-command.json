@@ -1,15 +1,5 @@
 [
   {
-    "id": "20261213-chagaeul-somewhere",
-    "template": "자동광고템플릿 #3",
-    "videoId": "SwK38WtPwZY",
-    "title": "차가을 - Somewhere, I Hope",
-    "startDate": "2026-12-13",
-    "days": 4,
-    "totalBudgetWon": 100000,
-    "go": true
-  },
-  {
     "id": "20261213-yunkogi-uriga",
     "template": "자동광고템플릿 #4",
     "videoId": "JwrIdLR18zU",
@@ -27,6 +17,36 @@
     "startDate": "2026-12-24",
     "days": 3,
     "totalBudgetWon": 200000,
+    "go": false
+  },
+  {
+    "id": "20270101-kwon-joahae",
+    "template": "자동광고템플릿 #2",
+    "videoId": "jShWigztY7U",
+    "title": "권재학 - 좋아해",
+    "startDate": "2027-01-01",
+    "days": 3,
+    "totalBudgetWon": 100000,
+    "go": false
+  },
+  {
+    "id": "20270101-kwon-dasi",
+    "template": "자동광고템플릿2",
+    "videoId": "_HoT9p7B0-o",
+    "title": "권재학 - 다시",
+    "startDate": "2027-01-01",
+    "days": 3,
+    "totalBudgetWon": 100000,
+    "go": false
+  },
+  {
+    "id": "20270101-kwon-jalja",
+    "template": "자동광고템플릿 #3",
+    "videoId": "9ueR7ySVWf4",
+    "title": "권재학 - 잘 자 (Feat. 윤누구)",
+    "startDate": "2027-01-01",
+    "days": 3,
+    "totalBudgetWon": 100000,
     "go": false
   }
 ]
