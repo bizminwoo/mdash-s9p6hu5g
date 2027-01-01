@@ -386,7 +386,8 @@ function render(){
   const pendIds = allIds.filter(id => !songs[id].marketing && songs[id].pending);
   const ids = allIds.filter(id => !songs[id].marketing && !songs[id].pending)
     // bottom:true 곡은 모든 목록에서 맨 아래로 (2026-10-05 민우님 지시 — 블린 Love °C·이별을 준비해)
-    .sort((a,b) => (songs[a].bottom?1:0) - (songs[b].bottom?1:0));   // 내 곡 (수익/합계 포함)
+    .sort((a,b) => (adRunning(songs,a)?-1:(songs[a].bottom?1:0)) - (adRunning(songs,b)?-1:(songs[b].bottom?1:0)));   // 내 곡 (수익/합계 포함)
+   // 2027-01-01 민우님 '광고하고 있는 건 다 상단으로 고정': 광고 중인 곡은 맨 위(맨 아래 고정 bottom 보다 우선), 광고가 끝나면 자동으로 원래 자리
   const isBottom = (id) => !!(songs[id] && songs[id].bottom);
   // 2026-12-20 민우님 "이든하 빼버려, 12/4 이후 수익창출 안 됨": 수익이 끝난 곡(endFrom 지남)은 곡 목록·카드·그래프에서 뺀다.
   //   월별·유통사별 정산(과거 수익)은 그대로 ids 로 계산해 12/4 전 수익은 남는다. 어제·오늘 합계는 이미 endFrom 으로 빠져 있다.
@@ -522,6 +523,7 @@ function render(){
     // 날짜가 지나면 자동으로 원래대로 — 스밍 많은 순.
     const nd = new Date(), p2 = (n) => String(n).padStart(2,"0");
     const today = `${nd.getFullYear()}-${p2(nd.getMonth()+1)}-${p2(nd.getDate())}`;
+    if(adRunning(songs, a.id) !== adRunning(songs, b.id)) return adRunning(songs, a.id) ? -1 : 1;   // 2027-01-01 민우님 '광고하고 있는 건 다 상단으로 고정': 광고 중인 곡은 맨 위(맨 아래 고정 bottom 보다 우선), 광고가 끝나면 자동으로 원래 자리
     if(isBottom(a.id) !== isBottom(b.id)) return isBottom(a.id) ? 1 : -1;
     const pa = (songs[a.id].pinUntil && songs[a.id].pinUntil >= today) ? 1 : 0;
     const pb = (songs[b.id].pinUntil && songs[b.id].pinUntil >= today) ? 1 : 0;
@@ -720,6 +722,7 @@ function render(){
     const f = (SORTS.find(x => x[1] === sortState.key) || SORTS[0])[2];
     const today = (() => { const n=new Date(); return `${n.getFullYear()}-${p2(n.getMonth()+1)}-${p2(n.getDate())}`; })();
     return rows.slice().sort((a,b) => {
+      if(adRunning(songs, a.id) !== adRunning(songs, b.id)) return adRunning(songs, a.id) ? -1 : 1;
       if(isBottom(a.id) !== isBottom(b.id)) return isBottom(a.id) ? 1 : -1;
     const pa = (songs[a.id].pinUntil && songs[a.id].pinUntil >= today) ? 1 : 0;
       const pb = (songs[b.id].pinUntil && songs[b.id].pinUntil >= today) ? 1 : 0;
@@ -1922,7 +1925,7 @@ function renderDailyMatrix(snaps, songs, ids){
   };
   // 곡 정렬: 가장 최근 하루치 기준 내림차순
   const last = recent[recent.length-1];
-  const order = [...ids].sort((x,y) => ((songs[x].bottom?1:0) - (songs[y].bottom?1:0)) || ((daily(last,y)??-1) - (daily(last,x)??-1)));
+  const order = [...ids].sort((x,y) => ((adRunning(songs,x)?-1:(songs[x].bottom?1:0)) - (adRunning(songs,y)?-1:(songs[y].bottom?1:0))) || ((daily(last,y)??-1) - (daily(last,x)??-1)));
 
   let html = `<table><thead><tr><th>곡</th>` +
     recent.map(p => `<th>${p.label}</th>`).join("") + `</tr></thead><tbody>`;
